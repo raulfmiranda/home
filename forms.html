@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Formulários do Sistema Creighton para inscrição e avaliação, com compartilhamento pelo WhatsApp.">
+  <meta name="theme-color" content="#008080">
+  <title>Formulários — Creighton Tools</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --teal:        #008080;
+      --silver:      #c0c0c0;
+      --silver-dark: #808080;
+      --silver-light:#e8e8e8;
+      --white:       #ffffff;
+      --black:       #000000;
+      --navy:        #000080;
+      --green:       #1f7a3a;
+      --scanline:    rgba(0,0,0,0.05);
+    }
+
+    html, body { min-height: 100vh; }
+
+    body {
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+      background-color: var(--teal);
+      background-image: repeating-linear-gradient(
+        0deg,
+        var(--scanline) 0px, var(--scanline) 1px,
+        transparent 1px, transparent 3px
+      );
+      padding: 0 0 50px 0;
+      color: var(--black);
+    }
+
+    /* ── BARRA DE TÍTULO DA JANELA ── */
+    .window-titlebar {
+      background: linear-gradient(to right, var(--navy), #1084d0);
+      color: var(--white);
+      font-family: 'VT323', monospace;
+      font-size: 1.1em;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid var(--black);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .titlebar-btns { margin-left: auto; display: flex; gap: 4px; }
+
+    /* ── BOTÕES ESTILO WIN95 ── */
+    .btn-back,
+    .btn {
+      font-family: 'VT323', monospace;
+      background: var(--silver);
+      color: var(--black);
+      border-top: 2px solid var(--white);
+      border-left: 2px solid var(--white);
+      border-right: 2px solid var(--silver-dark);
+      border-bottom: 2px solid var(--silver-dark);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .btn-back { font-size: 0.95em; padding: 1px 10px; height: 22px; }
+    .btn      { font-size: 1.05em; padding: 2px 12px; min-height: 30px; }
+
+    .btn-back:hover, .btn:hover { background: var(--silver-light); }
+
+    .btn-back:active, .btn:active {
+      border-top: 2px solid var(--silver-dark);
+      border-left: 2px solid var(--silver-dark);
+      border-right: 2px solid var(--white);
+      border-bottom: 2px solid var(--white);
+    }
+
+    .btn:focus-visible, .btn-back:focus-visible {
+      outline: 1px dotted var(--black);
+      outline-offset: -5px;
+    }
+
+    .btn-wa { color: var(--green); font-weight: bold; }
+
+    /* ── JANELA PRINCIPAL ── */
+    .window-body {
+      margin: 14px 10px;
+      background: var(--silver);
+      border-top: 3px solid var(--white);
+      border-left: 3px solid var(--white);
+      border-right: 3px solid var(--silver-dark);
+      border-bottom: 3px solid var(--silver-dark);
+      padding: 4px 0;
+    }
+
+    .intro {
+      font-size: 0.85em;
+      margin: 10px 12px 0;
+      line-height: 1.4;
+    }
+
+    .form-list { list-style: none; }
+
+    /* ── CARD DE FORMULÁRIO ── */
+    .card {
+      background: var(--silver-light);
+      border-top: 2px solid var(--white);
+      border-left: 2px solid var(--white);
+      border-right: 2px solid var(--silver-dark);
+      border-bottom: 2px solid var(--silver-dark);
+      margin: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-family: 'VT323', monospace;
+      font-size: 1.3em;
+      color: var(--navy);
+      letter-spacing: 0.03em;
+      border-bottom: 1px solid var(--silver-dark);
+      padding-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-desc {
+      font-size: 0.85em;
+      line-height: 1.4;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .copy-msg {
+      font-size: 0.8em;
+      color: var(--green);
+      visibility: hidden;
+    }
+
+    .copy-msg.show { visibility: visible; }
+
+    /* ── BARRA DE STATUS ── */
+    .status-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 26px;
+      background: var(--silver);
+      border-top: 2px solid var(--white);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      gap: 6px;
+      z-index: 100;
+    }
+
+    .status-cell {
+      font-size: 0.75em;
+      border-top: 1px solid var(--silver-dark);
+      border-left: 1px solid var(--silver-dark);
+      border-right: 1px solid var(--white);
+      border-bottom: 1px solid var(--white);
+      padding: 1px 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-clock { margin-left: auto; }
+
+    @media (min-width: 768px) {
+      .card {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .card-text { flex: 1 1 320px; display: flex; flex-direction: column; gap: 6px; }
+    }
+
+    @media (min-width: 1024px) {
+      body { max-width: 1000px; margin: 0 auto; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- BARRA DE TÍTULO DA JANELA -->
+<div class="window-titlebar">
+  <span aria-hidden="true">📋</span>
+  <span>Formulários — Sistema Creighton</span>
+  <div class="titlebar-btns">
+    <a class="btn-back" href="index.html" title="Voltar ao início">◀ Início</a>
+  </div>
+</div>
+
+<!-- JANELA PRINCIPAL -->
+<main class="window-body">
+  <p class="intro">
+    Abra um formulário ou envie o link pelo WhatsApp com uma mensagem pedindo o preenchimento.
+  </p>
+  <ul class="form-list" id="form-list"></ul>
+</main>
+
+<!-- BARRA DE STATUS -->
+<div class="status-bar">
+  <div class="status-cell">Sistema Creighton Tools v1.0</div>
+  <div class="status-cell">Formulários</div>
+  <div class="status-cell status-clock" id="status-clock"></div>
+</div>
+
+<script>
+/* ------------------ FORMULÁRIOS ------------------ */
+// "message" é o texto enviado pelo WhatsApp; o link do formulário é adicionado ao final.
+const FORMS = [
+  {
+    icon: '📝',
+    title: 'Inscrição — Encontro Introdutório',
+    description: 'Ficha de inscrição para participar do Encontro Introdutório.',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSfDCEIyj2tXA6wg6JPDGaP5cPyRwCU3CNKMKc54quHBebXnYg/viewform?usp=header',
+    message: 'Olá! 😊 Para confirmar sua inscrição no Encontro Introdutório do Método Creighton, por favor preencha o formulário abaixo:'
+  },
+  {
+    icon: '🗂️',
+    title: 'Primeiro Encontro de Acompanhamento',
+    description: 'Formulário a ser preenchido antes do primeiro Encontro de Acompanhamento.',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLScCJZckTJpowlCPlCNT74XNwXRSbGeNgZBiES9xEO0RvrItJg/viewform?usp=header',
+    message: 'Olá! 😊 Antes do nosso Primeiro Encontro de Acompanhamento, por favor preencha o formulário abaixo (todas as respostas são obrigatórias; se alguma não se aplicar, escreva "NÃO"):'
+  },
+  {
+    icon: '👩‍🏫',
+    title: 'Avaliação do Programa — Professor(a)',
+    description: 'Avaliação do trabalho do(a) professor(a) ao longo do programa.',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSfuuN2gkBm4Ka66nJJgIZ58UaMHDN1KXqIYAu_wL8-i8PWjKw/viewform?usp=header',
+    message: 'Olá! 😊 Sua opinião é muito importante para a qualidade do programa. Por favor, responda à avaliação do(a) professor(a) no formulário abaixo:'
+  },
+  {
+    icon: '⭐',
+    title: 'Avaliação do Programa — Encontros de Acompanhamento',
+    description: 'Avaliação dos Encontros de Acompanhamento realizados.',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSdGcTq0vjt0xzauv8mxhbV9Pd0Qd2l5VS7m9NAOUJSwiIfAJg/viewform?usp=header',
+    message: 'Olá! 😊 Sua opinião é muito importante para a qualidade do programa. Por favor, responda à avaliação dos Encontros de Acompanhamento no formulário abaixo:'
+  },
+  {
+    icon: '🌱',
+    title: 'Avaliação do Programa — Encontro Introdutório',
+    description: 'Avaliação anônima do Encontro Introdutório.',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSclTVELCPZPxgA6xOgjTae_8nLRmQkH7a4Ou21XrqwhyolaiA/viewform?usp=header',
+    message: 'Olá! 😊 Sua opinião é muito importante para a qualidade do programa. Por favor, responda à avaliação (anônima) do Encontro Introdutório no formulário abaixo:'
+  }
+];
+
+function buildWhatsappUrl(form) {
+  const text = `${form.message}\n\n${form.url}\n\nAgradeço desde já! 🌿`;
+  return 'https://wa.me/?text=' + encodeURIComponent(text);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderForms() {
+  const list = document.getElementById('form-list');
+
+  FORMS.forEach((form) => {
+    const card = el('li', 'card');
+
+    const textBox = el('div', 'card-text');
+    const title = el('h2', 'card-title');
+    title.append(el('span', '', form.icon), el('span', '', form.title));
+    title.firstChild.setAttribute('aria-hidden', 'true');
+    textBox.append(title, el('p', 'card-desc', form.description));
+
+    const actions = el('div', 'card-actions');
+
+    const openLink = el('a', 'btn', '🔗 Abrir');
+    openLink.href = form.url;
+    openLink.target = '_blank';
+    openLink.rel = 'noopener noreferrer';
+    openLink.setAttribute('aria-label', `Abrir formulário: ${form.title}`);
+
+    const waLink = el('a', 'btn btn-wa', '💬 WhatsApp');
+    waLink.href = buildWhatsappUrl(form);
+    waLink.target = '_blank';
+    waLink.rel = 'noopener noreferrer';
+    waLink.setAttribute('aria-label', `Compartilhar pelo WhatsApp: ${form.title}`);
+
+    const copyBtn = el('button', 'btn', '📋 Copiar link');
+    copyBtn.type = 'button';
+    const copyMsg = el('span', 'copy-msg', '✓ Copiado!');
+    copyMsg.setAttribute('role', 'status');
+    copyBtn.addEventListener('click', async () => {
+      if (await copyText(form.url)) {
+        copyMsg.classList.add('show');
+        setTimeout(() => copyMsg.classList.remove('show'), 1600);
+      }
+    });
+
+    actions.append(openLink, waLink, copyBtn, copyMsg);
+    card.append(textBox, actions);
+    list.appendChild(card);
+  });
+}
+
+/* ------------------ RELÓGIO ------------------ */
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById('status-clock').textContent = `${hh}:${mm}`;
+}
+
+renderForms();
+updateClock();
+setInterval(updateClock, 10000);
+</script>
+
+</body>
+</html>
