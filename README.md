@@ -1,10 +1,13 @@
 # Creighton Tools 🌿
 
 Ferramentas de apoio ao **Sistema Creighton** de monitoramento da fertilidade, hospedadas como página estática no **GitHub Pages**.
+O projeto é **estritamente frontend**: HTML, CSS e JavaScript puro, sem build e sem servidor próprio.
 
 ## 🌐 Link de Acesso
 
 👉 **[https://raulfmiranda.github.io/home/](https://raulfmiranda.github.io/home/)**
+
+Cada push no `main` é publicado automaticamente pelo GitHub Pages (leva cerca de 1 minuto).
 
 ---
 
@@ -12,9 +15,9 @@ Ferramentas de apoio ao **Sistema Creighton** de monitoramento da fertilidade, h
 
 ### 🏠 Home (`index.html`)
 Página inicial com visual inspirado em sistemas operacionais retrô (estilo Windows 95/98).
-Funciona como um painel de ícones que dá acesso às ferramentas disponíveis no site.
+Funciona como um painel de ícones (e um menu Início) que dá acesso a todas as ferramentas.
 
-### 🗓️ Calculadora ETC / ETA (`etc-eta.html`)
+### 📅 Calculadora ETC / ETA (`etc-eta.html`)
 Ferramenta para calcular a **Estimativa do Tempo de Concepção (ETC)** e a **Estimativa do Tempo para o Parto (ETA)** com base no método Creighton.
 
 **Como funciona:**
@@ -30,6 +33,42 @@ Ferramenta para calcular a **Estimativa do Tempo de Concepção (ETC)** e a **Es
 - Intervalo com número ímpar de dias: ponto médio exato
 - Intervalo com número par de dias: escolhe-se o candidato central cujo **número do dia no calendário seja par**
 
+### 🧮 Calculadora MCS (`mcs.html`)
+Calcula a pontuação **MCS** (muco) por ciclo, classifica o resultado e gera um relatório para copiar.
+
+### 📈 Acompanhamento do Ciclo (`track.html`)
+Gráfico do ciclo com adesivos, datas e anotações de muco.
+O estado fica salvo no `#hash` da URL (link compartilhável), e é possível exportar/importar JSON, gerar imagem (html2canvas) e compartilhar pelo WhatsApp.
+
+### 🗓️ Agenda CrMS (`cal/agenda.html`)
+Agenda dos encontros, protegida por senha simples (`cal/auth.js`).
+- Lê o iCal do Google Calendar por meio de um proxy no Google Apps Script (ver abaixo)
+- Mostra o mês atual e o seguinte, detalhes de cada evento e uma tabela de faturamento
+- Gera textos para o WhatsApp: boas-vindas, lembrete de encontro e sugestão de horários livres
+- **Carregamento resiliente:** valida se a resposta é um iCal (`BEGIN:VCALENDAR`), tenta de novo até 3 vezes em falhas temporárias e tem o botão **🔄 Atualizar / Tentar novamente**, que mantém os dados anteriores na tela se a atualização falhar
+
+### 📝 Exames (`exams/exams.html`)
+Revisões OR e CR com correção automática, nota e relatório detalhado.
+
+### 🎓 Mural de Certificados (`mural/mural-certificados.html`)
+Mural com os certificados de participação em eventos (arquivos em `mural/docs/`).
+
+### 📋 Formulários (`forms.html`)
+Lista dos formulários do Google Forms (inscrição e avaliações), cada um com botões para **abrir**, **compartilhar pelo WhatsApp** (com mensagem pedindo o preenchimento) e **copiar o link**.
+Títulos, descrições e mensagens ficam na constante `FORMS`, no início do script da página.
+
+---
+
+## ☁️ Proxy do iCal (Google Apps Script)
+
+A agenda não acessa o Google Calendar diretamente: ela chama uma implantação do Apps Script (projeto **ProxyGoogleCalendar**), cuja URL está em `APPS_SCRIPT_URL`, em `cal/agenda.js`.
+
+- Cópia de referência do código: [`apps-script/Codigo.gs`](apps-script/Codigo.gs)
+- O endereço secreto do iCal **não** fica no código: é lido da propriedade de script `ICAL_URL`
+- Só repassa um iCal válido, com uma nova tentativa, cache de 2 minutos e cópia de segurança de 6 horas; sem dados válidos, responde `ERROR: …`
+
+**Para publicar uma alteração no script:** colar o código em `Código.gs` → **Implantar → Gerenciar implantações** → editar a implantação ativa "ProxyGoogleCalendar" → **Nova versão** → **Implantar**. Assim a URL continua a mesma.
+
 ---
 
 ## 🛠️ Tecnologias
@@ -38,6 +77,9 @@ Ferramenta para calcular a **Estimativa do Tempo de Concepção (ETC)** e a **Es
 |---|---|
 | HTML5 + CSS3 | Estrutura e estilo de todas as páginas |
 | JavaScript (vanilla) | Lógica de cálculo e interação |
+| [ical.js](https://github.com/kewisch/ical.js) 2.2.0 | Leitura do iCal na agenda |
+| html2canvas 1.4.1 | Exportação de imagem no acompanhamento do ciclo |
+| Google Apps Script | Proxy do iCal do Google Calendar |
 | Google Fonts (VT323, Share Tech Mono) | Tipografia retrô |
 | GitHub Pages | Hospedagem estática e gratuita |
 
@@ -45,3 +87,21 @@ Ferramenta para calcular a **Estimativa do Tempo de Concepção (ETC)** e a **Es
 
 ## 📂 Estrutura do Repositório
 
+```
+index.html                  Home (painel de ícones)
+etc-eta.html                Calculadora ETC / ETA
+mcs.html                    Calculadora MCS
+track.html                  Acompanhamento do ciclo
+forms.html                  Formulários do Google Forms
+cal/                        Agenda CrMS (agenda.html, agenda.js, agenda.css, auth.js)
+exams/                      Exames OR/CR (exams.html, exams.js, exams.css, imagens)
+mural/                      Mural de certificados (página + docs/)
+apps-script/Codigo.gs       Cópia de referência do proxy do iCal
+SUGESTOES.md                Status atual e próximos passos
+```
+
+---
+
+## 🧭 Status e próximos passos
+
+Ver [`SUGESTOES.md`](SUGESTOES.md).
