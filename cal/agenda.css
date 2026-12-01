@@ -37,9 +37,40 @@ body {
   color: #1a73e8;
 }
 
-.app-header .status {
+.status-row {
   margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.app-header .status {
   text-align: center;
+}
+
+.reload-btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1a73e8;
+  background: #fff;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.reload-btn:hover:not(:disabled) {
+  background: #e8f0fe;
+}
+
+.reload-btn:disabled {
+  color: #5f6368;
+  cursor: default;
 }
 
 .menu {

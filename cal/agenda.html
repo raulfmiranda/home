@@ -35,7 +35,10 @@
         </nav>
       </div>
 
-      <div id="status" class="status">Carregando eventos...</div>
+      <div class="status-row">
+        <div id="status" class="status" role="status" aria-live="polite">Carregando eventos...</div>
+        <button id="reload-btn" class="reload-btn" type="button" disabled>⏳ Carregando...</button>
+      </div>
     </header>
 
     <main id="calendars-container" class="calendars-container"></main>

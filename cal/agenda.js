@@ -27,6 +27,7 @@ const SUGGEST_COUNT = 3;
 const SUGGEST_SEARCH_WINDOW_DAYS = 60;
 
 const statusEl = document.getElementById("status");
+const reloadBtn = document.getElementById("reload-btn");
 const containerEl = document.getElementById("calendars-container");
 const modalEl = document.getElementById("event-modal");
 const modalTitleEl = document.getElementById("modal-title");
@@ -81,9 +82,31 @@ menuListEl.addEventListener("click", (e) => {
   if (e.target.closest(".menu-item")) setTimeout(() => setMenuOpen(false), 1700);
 });
 
+// ==========================================================
+// CARREGAMENTO DA AGENDA (com validacao e novas tentativas)
+// ==========================================================
+// O Google as vezes devolve uma pagina HTML de erro (com status 200) no lugar
+// do iCal. Por isso a resposta e validada antes do parse e, em caso de falha
+// temporaria, a busca e repetida algumas vezes antes de mostrar o erro.
+const FETCH_MAX_ATTEMPTS = 3;
+const FETCH_RETRY_DELAYS_MS = [1000, 2000]; // espera antes da 2a e da 3a tentativa
+const FETCH_TIMEOUT_MS = 20000;
+
+let isLoading = false;
+let hasLoadedOnce = false;
+
+class TransientFetchError extends Error {}
+
+reloadBtn.addEventListener("click", init);
+
 async function init() {
+  if (isLoading) return;
+  isLoading = true;
+  setLoadingState(true);
+  setStatus(hasLoadedOnce ? "Atualizando agenda..." : "Carregando eventos...");
+
   try {
-    const icsText = await fetchIcal();
+    const icsText = await fetchIcalWithRetry();
     const { events, skippedCount } = parseIcalEvents(icsText);
     allLoadedEvents = events;
     renderCalendars(events);
@@ -93,21 +116,79 @@ async function init() {
     } catch (revErr) {
       console.error("Erro ao calcular faturamento:", revErr);
     }
-    statusEl.textContent = skippedCount > 0
-      ? `${events.length} evento(s) carregado(s). ${skippedCount} evento(s) ignorado(s) por erro de formatação.`
-      : `${events.length} evento(s) carregado(s).`;
-    statusEl.classList.remove("error");
+    hasLoadedOnce = true;
+    const loadedAt = formatTime(new Date());
+    setStatus(skippedCount > 0
+      ? `${events.length} evento(s) carregado(s) às ${loadedAt}. ${skippedCount} evento(s) ignorado(s) por erro de formatação.`
+      : `${events.length} evento(s) carregado(s) às ${loadedAt}.`);
   } catch (err) {
     console.error(err);
-    statusEl.textContent = "Erro ao carregar a agenda: " + err.message;
-    statusEl.classList.add("error");
+    const reason = err instanceof TransientFetchError
+      ? "o Google não respondeu corretamente. Aguarde alguns instantes e tente novamente."
+      : err.message;
+    setStatus(hasLoadedOnce
+      ? `Não foi possível atualizar: ${reason} Exibindo os dados carregados anteriormente.`
+      : `Não foi possível carregar a agenda: ${reason}`, true);
+  } finally {
+    isLoading = false;
+    setLoadingState(false);
   }
 }
 
+function setStatus(text, isError = false) {
+  statusEl.textContent = text;
+  statusEl.classList.toggle("error", isError);
+}
+
+function setLoadingState(loading) {
+  reloadBtn.disabled = loading;
+  reloadBtn.textContent = loading
+    ? "⏳ Carregando..."
+    : statusEl.classList.contains("error") ? "🔄 Tentar novamente" : "🔄 Atualizar";
+}
+
+async function fetchIcalWithRetry() {
+  let lastError;
+  for (let attempt = 1; attempt <= FETCH_MAX_ATTEMPTS; attempt++) {
+    try {
+      return await fetchIcal();
+    } catch (err) {
+      lastError = err;
+      console.warn(`Tentativa ${attempt}/${FETCH_MAX_ATTEMPTS} falhou:`, err.message);
+      if (attempt < FETCH_MAX_ATTEMPTS) {
+        setStatus(`O Google não respondeu corretamente. Tentando novamente (${attempt + 1}/${FETCH_MAX_ATTEMPTS})...`);
+        await sleep(FETCH_RETRY_DELAYS_MS[attempt - 1]);
+      }
+    }
+  }
+  throw lastError;
+}
+
 async function fetchIcal() {
-  const response = await fetch(APPS_SCRIPT_URL);
-  if (!response.ok) throw new Error(`Falha na requisicao (status ${response.status})`);
-  return await response.text();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  let response;
+  try {
+    response = await fetch(APPS_SCRIPT_URL, { cache: "no-store", signal: controller.signal });
+  } catch (err) {
+    throw new TransientFetchError(err.name === "AbortError"
+      ? "Tempo de resposta esgotado"
+      : `Falha de rede: ${err.message}`);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+  if (!response.ok) throw new TransientFetchError(`Falha na requisicao (status ${response.status})`);
+
+  // Remove BOM/espacos iniciais e confere se o conteudo e realmente um iCal
+  const text = (await response.text()).replace(/^﻿/, "").trimStart();
+  if (!text.startsWith("BEGIN:VCALENDAR")) {
+    throw new TransientFetchError(`Resposta inesperada (nao e iCal): ${text.slice(0, 80)}`);
+  }
+  return text;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // Parsing do iCal com expansao de recorrencias (RRULE) na janela de 2 meses
