@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Auxílio para o pedido de material: calcula os adesivos individuais a partir do número de pacotes.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#008080">
+  <title>Pedido de Material — Creighton Tools</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --teal:        #008080;
+      --silver:      #c0c0c0;
+      --silver-dark: #808080;
+      --silver-light:#e8e8e8;
+      --white:       #ffffff;
+      --black:       #000000;
+      --navy:        #000080;
+      --green:       #1f7a3a;
+      --scanline:    rgba(0,0,0,0.05);
+    }
+
+    html, body { min-height: 100vh; }
+
+    body {
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+      background-color: var(--teal);
+      background-image: repeating-linear-gradient(
+        0deg,
+        var(--scanline) 0px, var(--scanline) 1px,
+        transparent 1px, transparent 3px
+      );
+      padding: 0 0 50px 0;
+      color: var(--black);
+    }
+
+    /* ── BARRA DE TÍTULO DA JANELA ── */
+    .window-titlebar {
+      background: linear-gradient(to right, var(--navy), #1084d0);
+      color: var(--white);
+      font-family: 'VT323', monospace;
+      font-size: 1.1em;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid var(--black);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .titlebar-btns { margin-left: auto; display: flex; gap: 4px; }
+
+    /* ── BOTÕES ESTILO WIN95 ── */
+    .btn-back,
+    .btn {
+      font-family: 'VT323', monospace;
+      background: var(--silver);
+      color: var(--black);
+      border-top: 2px solid var(--white);
+      border-left: 2px solid var(--white);
+      border-right: 2px solid var(--silver-dark);
+      border-bottom: 2px solid var(--silver-dark);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .btn-back { font-size: 0.95em; padding: 1px 10px; height: 22px; }
+    .btn      { font-size: 1.05em; padding: 2px 12px; min-height: 30px; }
+    .btn-sm   { font-size: 0.95em; padding: 0 8px; min-height: 24px; }
+    .btn-big  { font-size: 1.3em; padding: 4px 18px; min-height: 40px; }
+
+    .btn-back:hover, .btn:hover { background: var(--silver-light); }
+
+    .btn-back:active, .btn:active {
+      border-top: 2px solid var(--silver-dark);
+      border-left: 2px solid var(--silver-dark);
+      border-right: 2px solid var(--white);
+      border-bottom: 2px solid var(--white);
+    }
+
+    .btn:focus-visible, .btn-back:focus-visible {
+      outline: 1px dotted var(--black);
+      outline-offset: -5px;
+    }
+
+    /* ── JANELA PRINCIPAL ── */
+    .window-body {
+      margin: 14px 10px;
+      background: var(--silver);
+      border-top: 3px solid var(--white);
+      border-left: 3px solid var(--white);
+      border-right: 3px solid var(--silver-dark);
+      border-bottom: 3px solid var(--silver-dark);
+      padding: 4px 0;
+    }
+
+    .form-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 6px 12px 0;
+      padding: 4px 4px 4px 8px;
+      font-size: 0.85em;
+      border-top: 1px solid var(--silver-dark);
+      border-left: 1px solid var(--silver-dark);
+      border-right: 1px solid var(--white);
+      border-bottom: 1px solid var(--white);
+    }
+
+    .intro {
+      font-size: 0.85em;
+      margin: 10px 12px 0;
+      line-height: 1.4;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--silver-light);
+      border-top: 2px solid var(--white);
+      border-left: 2px solid var(--white);
+      border-right: 2px solid var(--silver-dark);
+      border-bottom: 2px solid var(--silver-dark);
+      margin: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-family: 'VT323', monospace;
+      font-size: 1.3em;
+      font-weight: normal;
+      color: var(--navy);
+      letter-spacing: 0.03em;
+      border-bottom: 1px solid var(--silver-dark);
+      padding-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-desc { font-size: 0.85em; line-height: 1.4; }
+
+    .card-subtitle {
+      font-family: 'VT323', monospace;
+      font-size: 1.15em;
+      font-weight: normal;
+      color: var(--navy);
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--silver-dark);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* ── CAMPOS ── */
+    .field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+
+    select { width: 100%; max-width: 100%; text-overflow: ellipsis; }
+
+    .field label { font-size: 0.85em; font-weight: bold; }
+
+    .field-line { display: flex; gap: 6px; align-items: center; }
+
+    input[type="text"], input[type="email"], input[type="number"], select {
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+      font-size: 1em;
+      background: var(--white);
+      color: var(--black);
+      border-top: 2px solid var(--silver-dark);
+      border-left: 2px solid var(--silver-dark);
+      border-right: 2px solid var(--white);
+      border-bottom: 2px solid var(--white);
+      padding: 3px 6px;
+      min-height: 30px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    input:focus-visible, select:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
+
+    /* ── PACOTES ── */
+    .qty {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty input {
+      flex: 0 0 90px;
+      width: 90px;
+      text-align: center;
+      font-size: 1.4em;
+      font-family: 'VT323', monospace;
+    }
+
+    /* ── TABELA ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--white);
+      font-size: 0.9em;
+    }
+
+    th, td {
+      border: 1px solid var(--silver-dark);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th { background: var(--silver); font-weight: bold; }
+
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    td.big {
+      font-family: 'VT323', monospace;
+      font-size: 1.6em;
+      color: var(--navy);
+    }
+
+    td.center, th.center { text-align: center; }
+
+    th .th-hint { font-weight: normal; font-size: 0.85em; color: #444; white-space: nowrap; }
+
+    tfoot td { background: var(--silver-light); font-weight: bold; }
+
+    /* número de "Pedir" como botão de copiar */
+    .qty-btn {
+      font-family: 'VT323', monospace;
+      font-size: 1.6em;
+      color: var(--navy);
+      min-width: 84px;
+      min-height: 40px;
+      padding: 0 10px;
+      font-variant-numeric: tabular-nums;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .qty-btn.copied { color: var(--green); }
+
+    .swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 1px solid var(--black);
+      vertical-align: -2px;
+      margin-right: 6px;
+    }
+
+    .msg {
+      font-size: 0.8em;
+      color: var(--green);
+      visibility: hidden;
+    }
+
+    .msg.show { visibility: visible; }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+
+    /* ── BARRA DE STATUS ── */
+    .status-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 26px;
+      background: var(--silver);
+      border-top: 2px solid var(--white);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      gap: 6px;
+      z-index: 100;
+    }
+
+    .status-cell {
+      font-size: 0.75em;
+      border-top: 1px solid var(--silver-dark);
+      border-left: 1px solid var(--silver-dark);
+      border-right: 1px solid var(--white);
+      border-bottom: 1px solid var(--white);
+      padding: 1px 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-clock { margin-left: auto; }
+
+    @media (min-width: 768px) {
+      .field { grid-template-columns: 220px minmax(0, 1fr); align-items: center; }
+    }
+
+    @media (min-width: 1024px) {
+      body { max-width: 1000px; margin: 0 auto; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- BARRA DE TÍTULO DA JANELA -->
+<div class="window-titlebar">
+  <span aria-hidden="true">📦</span>
+  <span>Pedido de Material — Sistema Creighton</span>
+  <div class="titlebar-btns">
+    <a class="btn-back" href="index.html" title="Voltar ao início">◀ Início</a>
+  </div>
+</div>
+
+<!-- JANELA PRINCIPAL -->
+<main class="window-body">
+  <!-- FORMULÁRIO (abre em nova aba) -->
+  <nav class="form-bar" aria-label="Formulário de pedido">
+    <span>📝 Formulário de pedido</span>
+    <a class="btn btn-sm" id="form-link" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+  </nav>
+
+  <p class="intro">
+    Escolha quantos pacotes de adesivos você quer montar. A página calcula quantos adesivos
+    individuais pedir no formulário.
+  </p>
+
+  <!-- 1. CÁLCULO DOS ADESIVOS -->
+  <section class="card" aria-labelledby="calc-title">
+    <h2 class="card-title" id="calc-title"><span aria-hidden="true">🧮</span> Adesivos por pacotes</h2>
+
+    <div class="qty">
+      <label for="packs"><strong>Pacotes desejados:</strong></label>
+      <button class="btn btn-big" type="button" id="packs-minus" aria-label="Diminuir 5 pacotes">−</button>
+      <input type="number" id="packs" min="0" step="1" inputmode="numeric" value="10">
+      <button class="btn btn-big" type="button" id="packs-plus" aria-label="Aumentar 5 pacotes">+</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" class="center">Pedir <span class="th-hint">(toque p/ copiar)</span></th>
+          <th scope="col">Adesivo</th>
+          <th scope="col" class="num">Por pacote</th>
+        </tr>
+      </thead>
+      <tbody id="stickers-body"></tbody>
+      <tfoot>
+        <tr>
+          <td class="center big" id="grand-total"></td>
+          <td>Total de adesivos</td>
+          <td class="num" id="per-pack-total"></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="row">
+      <button class="btn" type="button" id="copy-summary">📋 Copiar resumo</button>
+      <span class="msg" id="summary-msg" role="status">✓ Copiado!</span>
+    </div>
+  </section>
+
+  <!-- 2. DADOS FIXOS -->
+  <section class="card" aria-labelledby="data-title">
+    <h2 class="card-title" id="data-title"><span aria-hidden="true">👤</span> Dados que se repetem</h2>
+    <p class="card-desc">
+      Preencha uma vez e clique em <strong>Salvar neste aparelho</strong>. Os dados ficam só neste
+      navegador (não vão para o site público) e cada um tem um botão para copiar.
+    </p>
+
+    <div class="field">
+      <label for="f-email">E-mail</label>
+      <div class="field-line">
+        <input type="email" id="f-email" autocomplete="email">
+        <button class="btn btn-sm" type="button" data-copy="f-email" aria-label="Copiar e-mail">📋</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-name">Nome e Sobrenome</label>
+      <div class="field-line">
+        <input type="text" id="f-name" autocomplete="name">
+        <button class="btn btn-sm" type="button" data-copy="f-name" aria-label="Copiar nome">📋</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-doc">CPF ou CNPJ (só números)</label>
+      <div class="field-line">
+        <input type="text" id="f-doc" inputmode="numeric">
+        <button class="btn btn-sm" type="button" data-copy="f-doc" aria-label="Copiar CPF ou CNPJ">📋</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-role">Você é</label>
+      <div class="field-line">
+        <select id="f-role">
+          <option>Practitioner - FCP (já aprovado no Programa Educacional/Educational Program)</option>
+          <option>Practitioner Intern - FCPI (cursando Programa Educacional/Educational Program)</option>
+        </select>
+      </div>
+    </div>
+
+    <h3 class="card-subtitle"><span aria-hidden="true">🏠</span> Endereço de entrega</h3>
+
+    <div class="field">
+      <label for="f-street">Rua/Avenida</label>
+      <div class="field-line">
+        <input type="text" id="f-street" autocomplete="address-line1">
+        <button class="btn btn-sm" type="button" data-copy="f-street" aria-label="Copiar rua ou avenida">📋</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-number">Número</label>
+      <div class="field-line">
+        <input type="text" id="f-number" inputmode="numeric">
+        <button class="btn btn-sm" type="button" data-copy="f-number" aria-label="Copiar número">📋</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-complement">Complemento</label>
+      <div class="field-line">
+        <input type="text" id="f-complement" autocomplete="address-line2">
+        <button class="btn btn-sm" type="button" data-copy="f-complement" aria-label="Copiar complemento">📋</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-district">Bairro</label>
+      <div class="field-line">
+        <input type="text" id="f-district">
+        <button class="btn btn-sm" type="button" data-copy="f-district" aria-label="Copiar bairro">📋</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-city">Cidade</label>
+      <div class="field-line">
+        <input type="text" id="f-city" autocomplete="address-level2">
+        <button class="btn btn-sm" type="button" data-copy="f-city" aria-label="Copiar cidade">📋</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-uf">UF (ex.: SP)</label>
+      <div class="field-line">
+        <input type="text" id="f-uf" maxlength="2" autocomplete="address-level1" style="text-transform: uppercase">
+        <button class="btn btn-sm" type="button" data-copy="f-uf" aria-label="Copiar UF">📋</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-cep">CEP</label>
+      <div class="field-line">
+        <input type="text" id="f-cep" inputmode="numeric" autocomplete="postal-code">
+        <button class="btn btn-sm" type="button" data-copy="f-cep" aria-label="Copiar CEP">📋</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn" type="button" id="save-data">💾 Salvar neste aparelho</button>
+      <button class="btn" type="button" id="clear-data">🗑️ Apagar</button>
+      <span class="msg" id="data-msg" role="status"></span>
+    </div>
+  </section>
+</main>
+
+<!-- BARRA DE STATUS -->
+<div class="status-bar">
+  <div class="status-cell">Sistema Creighton Tools v1.0</div>
+  <div class="status-cell">Pedido de Material</div>
+  <div class="status-cell status-clock" id="status-clock"></div>
+</div>
+
+<script>
+/* ------------------ CONFIGURAÇÃO ------------------ */
+const ORDER_FORM_URL = 'https://forms.gle/rAUMnmo4e5ohQ9ta9';
+
+// Composição de um pacote de adesivos.
+const PACK = [
+  { name: 'Verde liso',          perPack: 5, color: '#2e9e4a' },
+  { name: 'Branco com bebê',     perPack: 3, color: '#ffffff' },
+  { name: 'Vermelho',            perPack: 2, color: '#d32f2f' },
+  { name: 'Verde com bebê',      perPack: 1, color: '#7ccf8a' }
+];
+
+const STORAGE_DATA  = 'pedido.dados';
+const DEFAULT_PACKS = 10;
+const PACK_STEP     = 5;   // quanto os botões − e + somam ou subtraem
+
+/* ------------------ UTILIDADES ------------------ */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Alternativa para navegadores sem a API de clipboard (inclui iOS antigo).
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+}
+
+function flash(msgEl, text) {
+  if (text) msgEl.textContent = text;
+  msgEl.classList.add('show');
+  clearTimeout(msgEl._t);
+  msgEl._t = setTimeout(() => msgEl.classList.remove('show'), 1600);
+}
+
+function storageGet(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function storageSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+
+/* ------------------ CÁLCULO ------------------ */
+const packsInput = document.getElementById('packs');
+
+function getPacks() {
+  const n = Math.floor(Number(packsInput.value));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function computeOrder(packs) {
+  const items = PACK.map((s) => ({ ...s, qty: s.perPack * packs }));
+  const total = items.reduce((sum, s) => sum + s.qty, 0);
+  return { items, total };
+}
+
+function buildSummary(packs, order) {
+  const lines = order.items.map((s) => `- ${s.name}: ${s.qty}`);
+  return `Pedido de adesivos (${packs} pacote${packs === 1 ? '' : 's'}):\n${lines.join('\n')}\nTotal: ${order.total} adesivos`;
+}
+
+function renderTable() {
+  const packs = getPacks();
+  const order = computeOrder(packs);
+  const body = document.getElementById('stickers-body');
+  body.textContent = '';
+
+  order.items.forEach((s) => {
+    const tr = document.createElement('tr');
+
+    const tdName = document.createElement('td');
+    const sw = document.createElement('span');
+    sw.className = 'swatch';
+    sw.style.background = s.color;
+    sw.setAttribute('aria-hidden', 'true');
+    tdName.append(sw, s.name);
+
+    const tdPer = document.createElement('td');
+    tdPer.className = 'num';
+    tdPer.textContent = s.perPack;
+
+    const tdQty = document.createElement('td');
+    tdQty.className = 'center';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn qty-btn';
+    btn.textContent = s.qty;
+    btn.setAttribute('aria-label', `Copiar ${s.qty} (${s.name})`);
+    btn.addEventListener('click', async () => {
+      if (await copyText(String(s.qty))) {
+        btn.textContent = `✓ ${s.qty}`;
+        btn.classList.add('copied');
+        clearTimeout(btn._t);
+        btn._t = setTimeout(() => {
+          btn.textContent = s.qty;
+          btn.classList.remove('copied');
+        }, 1200);
+      }
+    });
+    tdQty.appendChild(btn);
+
+    tr.append(tdQty, tdName, tdPer);
+    body.appendChild(tr);
+  });
+
+  document.getElementById('per-pack-total').textContent = PACK.reduce((sum, s) => sum + s.perPack, 0);
+  document.getElementById('grand-total').textContent = order.total;
+}
+
+function stepPacks(delta) {
+  packsInput.value = Math.max(0, getPacks() + delta);
+  renderTable();
+}
+
+packsInput.addEventListener('input', renderTable);
+document.getElementById('packs-minus').addEventListener('click', () => stepPacks(-PACK_STEP));
+document.getElementById('packs-plus').addEventListener('click', () => stepPacks(PACK_STEP));
+
+document.getElementById('copy-summary').addEventListener('click', async () => {
+  const packs = getPacks();
+  if (await copyText(buildSummary(packs, computeOrder(packs)))) {
+    flash(document.getElementById('summary-msg'), '✓ Copiado!');
+  }
+});
+
+/* ------------------ DADOS FIXOS (localStorage) ------------------ */
+const DATA_FIELDS = {
+  email: 'f-email', name: 'f-name', doc: 'f-doc', role: 'f-role',
+  street: 'f-street', number: 'f-number', complement: 'f-complement',
+  district: 'f-district', city: 'f-city', uf: 'f-uf', cep: 'f-cep'
+};
+const dataMsg = document.getElementById('data-msg');
+
+function loadData() {
+  let data = {};
+  try { data = JSON.parse(storageGet(STORAGE_DATA) || '{}'); } catch { data = {}; }
+  Object.entries(DATA_FIELDS).forEach(([key, id]) => {
+    if (data[key]) document.getElementById(id).value = data[key];
+  });
+}
+
+document.getElementById('save-data').addEventListener('click', () => {
+  const data = {};
+  Object.entries(DATA_FIELDS).forEach(([key, id]) => {
+    data[key] = document.getElementById(id).value.trim();
+  });
+  data.doc = data.doc.replace(/\D/g, '');
+  data.uf = data.uf.toUpperCase();
+  document.getElementById('f-doc').value = data.doc;
+  document.getElementById('f-uf').value = data.uf;
+  flash(dataMsg, storageSet(STORAGE_DATA, JSON.stringify(data)) ? '✓ Salvo neste aparelho' : '✗ Não foi possível salvar');
+});
+
+document.getElementById('clear-data').addEventListener('click', () => {
+  if (!confirm('Apagar os dados salvos neste aparelho?')) return;
+  try { localStorage.removeItem(STORAGE_DATA); } catch {}
+  Object.values(DATA_FIELDS).forEach((id) => {
+    const field = document.getElementById(id);
+    if (field.tagName === 'SELECT') field.selectedIndex = 0;
+    else field.value = '';
+  });
+  flash(dataMsg, '✓ Dados apagados');
+});
+
+document.querySelectorAll('[data-copy]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const value = document.getElementById(btn.dataset.copy).value.trim();
+    if (value && await copyText(value)) {
+      btn.textContent = '✓';
+      setTimeout(() => { btn.textContent = '📋'; }, 1200);
+    }
+  });
+});
+
+/* ------------------ RELÓGIO ------------------ */
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById('status-clock').textContent = `${hh}:${mm}`;
+}
+
+/* ------------------ INÍCIO ------------------ */
+document.getElementById('form-link').href = ORDER_FORM_URL;
+packsInput.value = DEFAULT_PACKS;
+loadData();
+renderTable();
+updateClock();
+setInterval(updateClock, 10000);
+</script>
+
+</body>
+</html>

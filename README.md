@@ -57,6 +57,15 @@ Mural com os certificados de participação em eventos (arquivos em `mural/docs/
 Lista dos formulários do Google Forms (inscrição e avaliações), cada um com botões para **abrir**, **compartilhar pelo WhatsApp** (com mensagem pedindo o preenchimento) e **copiar o link**.
 Títulos, descrições e mensagens ficam na constante `FORMS`, no início do script da página.
 
+### 📦 Pedido de Material (`pedido.html`)
+Auxílio para o pedido de adesivos pelo Google Forms.
+- No topo, uma barra compacta com o link do formulário (abre sempre em nova aba; URL em `ORDER_FORM_URL`)
+- Informa-se quantos **pacotes** se quer montar (começa em `DEFAULT_PACKS` = 10; os botões − e + mudam de `PACK_STEP` = 5 em 5, e dá para digitar qualquer número)
+- Tabela com as colunas **Pedir → Adesivo → Por pacote** e o **total** de adesivos; cada número de "Pedir" é um botão que copia o valor ao ser tocado (funciona no celular, com alternativa para navegadores sem a API de clipboard). Há também **Copiar resumo**
+- Composição de um pacote (constante `PACK`): 5 verde liso, 3 brancos com bebê, 2 vermelhos, 1 verde com bebê
+- Os dados que se repetem no formulário (e-mail, nome, CPF/CNPJ, categoria e endereço de entrega: rua, número, complemento, bairro, cidade, UF, CEP) ficam salvos **só no `localStorage`** do aparelho (chave `pedido.dados`), nunca no repositório, com botões para copiar. É preciso salvar uma vez em cada navegador/aparelho
+- Para testar o `localStorage` localmente, sirva a pasta por HTTP (ex.: `python -m http.server`); aberta como arquivo, a página pode não conseguir salvar
+
 ---
 
 ## ☁️ Proxy do iCal (Google Apps Script)
@@ -93,6 +102,7 @@ etc-eta.html                Calculadora ETC / ETA
 mcs.html                    Calculadora MCS
 track.html                  Acompanhamento do ciclo
 forms.html                  Formulários do Google Forms
+pedido.html                 Pedido de material (cálculo de adesivos por pacote)
 cal/                        Agenda CrMS (agenda.html, agenda.js, agenda.css, auth.js)
 exams/                      Exames OR/CR (exams.html, exams.js, exams.css, imagens)
 mural/                      Mural de certificados (página + docs/)

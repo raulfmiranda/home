@@ -1,7 +1,7 @@
 # Status e próximos passos
 
 Restrição atual: manter o projeto **estritamente frontend** (site estático no GitHub Pages).
-Última atualização: 01/12/2026.
+Última atualização: 05/12/2026.
 
 ## ✅ Concluído
 
@@ -11,6 +11,7 @@ Restrição atual: manter o projeto **estritamente frontend** (site estático no
   - o Apps Script (`apps-script/Codigo.gs`, versão 3 da implantação "ProxyGoogleCalendar") só repassa iCal válido, usa cache de 2 min e cópia de segurança de 6 h, e lê o endereço secreto da propriedade `ICAL_URL`;
   - a implantação extra "Claude 1" foi arquivada (só existe uma URL pública ativa).
 - README atualizado com todas as páginas e o funcionamento do proxy.
+- **Página de Pedido de Material** (`pedido.html`): pacotes → adesivos individuais e total (padrão 10 pacotes, − e + de 5 em 5), números de "Pedir" copiáveis com um toque, dados fixos e endereço de entrega salvos no `localStorage`, link do formulário numa barra no topo (nova aba); atalho na Home e no menu Início. _Ideia futura:_ gerar um link pré-preenchido do Google Forms (parâmetros `entry.*`) com os dados e as quantidades.
 
 ## 🔜 Próximos passos
 
