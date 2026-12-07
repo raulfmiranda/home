@@ -451,8 +451,8 @@ function buildReminderWhatsappText(ev, isNewClient) {
   text += "Para que o nosso encontro seja ainda mais proveitoso, peço a sua colaboração no(s) ponto(s) a seguir:\n\n";
   if (instructionText) text += instructionText + "\n";
   text += `- *Realizar o pagamento de R$ ${price} antes do encontro via PIX*\n`;
-  text += " 🔑 Chave PIX: *crmsraul@gmail.com*\n";
-  text += "- *No dia do encontro de acompanhamento, envie-me, assim que possível, fotos nítidas da frente e do verso da planilha, de modo que eu possa ler as anotações sobre o muco e as instruções circuladas no verso. Assim, consigo revisar o material com antecedência e preparar nosso encontro para começarmos no horário.*\n\n";
+  text += " 🔑 Chave PIX: *crmsraul@gmail.com*\n\n";
+  text += "- No dia do encontro de acompanhamento, envie-me, assim que possível, fotos nítidas da frente e do verso da planilha, de modo que eu possa ler as anotações sobre o muco e as instruções circuladas no verso. Assim, consigo revisar o material com antecedência e preparar nosso encontro para começarmos no horário.\n\n";
   text += "Agradeço desde já a sua atenção e empenho no acompanhamento.\nSerá um prazer encontrá-la em breve!\n\n";
   text += "Atenciosamente,\nRaul F. Miranda, FCP";
   return text;
