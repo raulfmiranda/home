@@ -11,11 +11,17 @@ Cada push no `main` é publicado automaticamente pelo GitHub Pages (leva cerca d
 
 ---
 
+## 🎨 Tema
+
+Todas as páginas usam o mesmo tema escuro, definido em `shared/theme.css`, com o estilo do [Mestre Xadrez](https://raulfmiranda.github.io/mestrexadrez/).
+Cores e fontes são variáveis CSS no início do arquivo (`--tinta`, `--papel`, `--rosa`…); cada página só define o que é exclusivo dela.
+
+---
+
 ## 📄 Páginas
 
 ### 🏠 Home (`index.html`)
-Página inicial com visual inspirado em sistemas operacionais retrô (estilo Windows 95/98).
-Funciona como um painel de ícones (e um menu Início) que dá acesso a todas as ferramentas.
+Painel de cartões (e um menu Início) que dá acesso a todas as ferramentas.
 
 ### 📅 Calculadora ETC / ETA (`etc-eta.html`)
 Ferramenta para calcular a **Estimativa do Tempo de Concepção (ETC)** e a **Estimativa do Tempo para o Parto (ETA)** com base no método Creighton.
@@ -45,6 +51,7 @@ Agenda dos encontros, protegida por senha simples (`cal/auth.js`).
 - Lê o iCal do Google Calendar por meio de um proxy no Google Apps Script (ver abaixo)
 - Mostra o mês atual e o seguinte, detalhes de cada evento e uma tabela de faturamento
 - Gera textos para o WhatsApp: boas-vindas, lembrete de encontro e sugestão de horários livres
+- No lembrete, o pedido de fotos da planilha não é incluído quando o nome do evento começa com `(EI)`
 - **Carregamento resiliente:** valida se a resposta é um iCal (`BEGIN:VCALENDAR`), tenta de novo até 3 vezes em falhas temporárias e tem o botão **🔄 Atualizar / Tentar novamente**, que mantém os dados anteriores na tela se a atualização falhar
 
 ### 📝 Exames (`exams/exams.html`)
@@ -89,7 +96,7 @@ A agenda não acessa o Google Calendar diretamente: ela chama uma implantação 
 | [ical.js](https://github.com/kewisch/ical.js) 2.2.0 | Leitura do iCal na agenda |
 | html2canvas 1.4.1 | Exportação de imagem no acompanhamento do ciclo |
 | Google Apps Script | Proxy do iCal do Google Calendar |
-| Google Fonts (VT323, Share Tech Mono) | Tipografia retrô |
+| Google Fonts (Fraunces, Space Grotesk) | Tipografia dos títulos e dos textos |
 | GitHub Pages | Hospedagem estática e gratuita |
 
 ---
@@ -97,12 +104,13 @@ A agenda não acessa o Google Calendar diretamente: ela chama uma implantação 
 ## 📂 Estrutura do Repositório
 
 ```
-index.html                  Home (painel de ícones)
+index.html                  Home (painel de cartões)
 etc-eta.html                Calculadora ETC / ETA
 mcs.html                    Calculadora MCS
 track.html                  Acompanhamento do ciclo
 forms.html                  Formulários do Google Forms
 pedido.html                 Pedido de material (cálculo de adesivos por pacote)
+shared/theme.css            Tema único de todas as páginas (cores, fontes, botões, cartões, tabelas)
 cal/                        Agenda CrMS (agenda.html, agenda.js, agenda.css, auth.js)
 exams/                      Exames OR/CR (exams.html, exams.js, exams.css, imagens)
 mural/                      Mural de certificados (página + docs/)

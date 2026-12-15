@@ -6,14 +6,18 @@
   <script src="auth.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agenda CrMS</title>
+  <meta name="theme-color" content="#0f0b24" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../shared/theme.css">
   <link rel="stylesheet" href="agenda.css" />
 </head>
 
 <body>
   <div id="app">
-    <header class="app-header">
-      <div class="topbar">
-        <h1>Agenda CrMS</h1>
+    <header class="topo">
+        <a class="marca" href="../index.html">Creighton <span>Tools</span></a>
 
         <nav class="menu" aria-label="Menu principal">
           <a class="menu-link" href="agenda.html" aria-current="page">📅 Agenda</a>
@@ -33,15 +37,20 @@
             </div>
           </div>
         </nav>
-      </div>
+
+        <a class="btn-back" href="../index.html" title="Voltar ao início">◀ Início</a>
+    </header>
+
+    <main class="pagina">
+      <h1 class="titulo-pagina">Agenda <em>CrMS</em></h1>
 
       <div class="status-row">
         <div id="status" class="status" role="status" aria-live="polite">Carregando eventos...</div>
         <button id="reload-btn" class="reload-btn" type="button" disabled>⏳ Carregando...</button>
       </div>
-    </header>
 
-    <main id="calendars-container" class="calendars-container"></main>
+      <div id="calendars-container" class="calendars-container"></div>
+    </main>
 
     <div id="event-modal" class="modal hidden">
       <div class="modal-content">

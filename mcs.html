@@ -4,512 +4,77 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Calculadora de Mucus Cycle Score (MCS) baseada em seis dias de observações até o dia Pico.">
-  <meta name="theme-color" content="#008080">
+  <meta name="theme-color" content="#0f0b24">
   <title>Calc. MCS — Creighton Tools</title>
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="shared/theme.css">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap');
+    .card-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .card-subtitle { margin-bottom: 14px; color: var(--papel-2); }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    .btn-reset { min-height: 36px; padding: 4px 14px; font-family: var(--sans); font-size: .88rem; letter-spacing: 0; }
 
-    :root {
-      --teal:        #008080;
-      --silver:      #c0c0c0;
-      --silver-dark: #808080;
-      --silver-light:#e8e8e8;
-      --white:       #ffffff;
-      --black:       #000000;
-      --navy:        #000080;
-      --scanline:    rgba(0,0,0,0.05);
-    }
+    .table-wrapper { overflow-x: auto; border: 1px solid var(--tinta-3); border-radius: 12px; }
 
-    html, body { min-height: 100vh; }
+    th, td { padding: 10px 8px; }
+    tbody > tr:last-child > th, tbody > tr:last-child > td { border-bottom: 0; }
+    thead th { background: var(--tinta-3); color: var(--papel); font-size: .95rem; text-align: center; }
 
-    body {
-      font-family: 'Share Tech Mono', 'Courier New', monospace;
-      background-color: var(--teal);
-      background-image: repeating-linear-gradient(
-        0deg,
-        var(--scanline) 0px, var(--scanline) 1px,
-        transparent 1px, transparent 3px
-      );
-      padding: 0 0 50px 0;
-      color: var(--black);
-    }
+    /* ── HORIZONTAL (telas largas) ── */
+    .tbl-horiz table { min-width: 520px; table-layout: fixed; }
+    .tbl-horiz tbody th { padding-left: 16px; color: var(--papel-2); font-weight: 600; }
+    .tbl-horiz .score-row td { height: 46px; color: var(--lilas); font-size: 1.1rem; font-weight: 600; text-align: center; }
 
-    /* ── TITLEBAR ── */
-    .window-titlebar {
-      background: linear-gradient(to right, var(--navy), #1084d0);
-      color: var(--white);
-      font-family: 'VT323', monospace;
-      font-size: 1.1em;
-      padding: 5px 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      letter-spacing: 0.05em;
-      border-bottom: 2px solid var(--black);
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
+    /* ── VERTICAL (celular) ── */
+    .tbl-vert { display: none; }
+    .tbl-vert .day-cell { width: 60px; color: var(--papel-2); font-weight: 600; text-align: center; }
+    .tbl-vert .pts-cell { width: 56px; color: var(--lilas); font-size: 1.1rem; font-weight: 600; text-align: center; }
 
-    .titlebar-btns { margin-left: auto; }
-
-    .btn-back {
-      font-family: 'VT323', monospace;
-      font-size: 0.95em;
-      background: var(--silver);
-      color: var(--black);
-      border-top: 2px solid var(--white);
-      border-left: 2px solid var(--white);
-      border-right: 2px solid var(--silver-dark);
-      border-bottom: 2px solid var(--silver-dark);
-      padding: 1px 10px;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      height: 22px;
-      letter-spacing: 0.03em;
-      white-space: nowrap;
-    }
-
-    .btn-back:hover { background: var(--silver-light); }
-    .btn-back:active {
-      border-top: 2px solid var(--silver-dark);
-      border-left: 2px solid var(--silver-dark);
-      border-right: 2px solid var(--white);
-      border-bottom: 2px solid var(--white);
-    }
-
-    /* ── WINDOW ── */
-    .window-body {
-      margin: 14px 10px;
-      background: var(--silver);
-      border-top: 3px solid var(--white);
-      border-left: 3px solid var(--white);
-      border-right: 3px solid var(--silver-dark);
-      border-bottom: 3px solid var(--silver-dark);
-    }
-
-    /* ── CARD ── */
-    .card {
-      background: var(--silver-light);
-      border-top: 2px solid var(--white);
-      border-left: 2px solid var(--white);
-      border-right: 2px solid var(--silver-dark);
-      border-bottom: 2px solid var(--silver-dark);
-      margin: 12px;
-      padding: 12px;
-    }
-
-    .card-title {
-      font-family: 'VT323', monospace;
-      font-size: 1.05em;
-      color: var(--navy);
-      margin-bottom: 6px;
-      letter-spacing: 0.05em;
-      border-bottom: 1px solid var(--silver-dark);
-      padding-bottom: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .card-subtitle {
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 0.78em;
-      color: var(--black);
-      margin-bottom: 8px;
-    }
-
-    /* ── TABLE WRAPPER (desktop) ── */
-    .table-wrapper {
-      overflow-x: auto;
-      border-top: 2px solid var(--silver-dark);
-      border-left: 2px solid var(--silver-dark);
-      border-right: 2px solid var(--white);
-      border-bottom: 2px solid var(--white);
-      -webkit-overflow-scrolling: touch;
-    }
-
-    /* ── TABLE HORIZONTAL (desktop: padrão) ── */
-    .tbl-horiz {
-      display: block;
-    }
-
-    .tbl-horiz table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: center;
-      min-width: 420px;
-      background: var(--white);
-    }
-
-    .tbl-horiz th,
-    .tbl-horiz td {
-      border: 1px solid var(--silver-dark);
-      padding: 5px 4px;
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 0.82em;
-    }
-
-    .tbl-horiz thead th {
-      background: var(--navy);
-      color: var(--white);
-      font-family: 'VT323', monospace;
-      font-size: 0.95em;
-      letter-spacing: 0.04em;
-    }
-
-    .tbl-horiz thead th.th-empty {
-      background: var(--silver);
-      border-color: var(--silver-dark);
-    }
-
-    .tbl-horiz tbody th {
-      background: linear-gradient(to bottom, #f8f8f8, #d8d8d8);
-      font-family: 'VT323', monospace;
-      font-size: 0.95em;
-      letter-spacing: 0.03em;
-      text-align: left;
-      padding-left: 8px;
-      white-space: nowrap;
-    }
-
-    .tbl-horiz .score-row td {
-      background: #efefef;
-      font-family: 'VT323', monospace;
-      font-size: 1.0em;
-      color: var(--navy);
-    }
-
-    .tbl-horiz .result-row th {
-      background: #1a1a6e;
-      color: var(--white);
-      font-family: 'VT323', monospace;
-      font-size: 0.95em;
-      letter-spacing: 0.03em;
-      text-align: left;
-      padding-left: 8px;
-      border-color: #1a3080;
-      white-space: nowrap;
-    }
-
-    .tbl-horiz .result-row td {
-      background: var(--navy);
-      border-color: #1a3080;
-      padding: 5px 10px;
-      text-align: left;
-    }
-
-    /* ── TABLE VERTICAL (mobile) ── */
-    .tbl-vert {
-      display: none;
-      background: var(--white);
-    }
-
-    .tbl-vert table {
-      width: 100%;
-      border-collapse: collapse;
-      background: var(--white);
-    }
-
-    .tbl-vert th,
-    .tbl-vert td {
-      border: 1px solid var(--silver-dark);
-      padding: 5px 6px;
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 0.82em;
-    }
-
-    /* Linha de cabeçalho das colunas (Dia / Código / Pontos) */
-    .tbl-vert thead th {
-      background: var(--navy);
-      color: var(--white);
-      font-family: 'VT323', monospace;
-      font-size: 0.95em;
-      letter-spacing: 0.04em;
-      text-align: center;
-    }
-
-    /* Célula de dia (P-5, P-4…) na coluna esquerda */
-    .tbl-vert .day-cell {
-      background: linear-gradient(to right, #1a1a6e, var(--navy));
-      color: var(--white);
-      font-family: 'VT323', monospace;
-      font-size: 0.95em;
-      letter-spacing: 0.04em;
-      text-align: center;
-      white-space: nowrap;
-      width: 52px;
-    }
-
-    /* Célula de pontuação */
-    .tbl-vert .pts-cell {
-      background: #efefef;
-      font-family: 'VT323', monospace;
-      font-size: 1.0em;
-      color: var(--navy);
-      text-align: center;
-      width: 48px;
-    }
-
-    /* Linha de resultado (vertical) */
-    .tbl-vert .result-row-v th {
-      background: #1a1a6e;
-      color: var(--white);
-      font-family: 'VT323', monospace;
-      font-size: 0.9em;
-      letter-spacing: 0.04em;
-      text-align: center;
-      border-color: #1a3080;
-    }
-
-    .tbl-vert .result-row-v td {
-      background: var(--navy);
-      border-color: #1a3080;
-      padding: 6px 8px;
-      text-align: left;
-      colspan: 2;
-    }
-
-    /* ── INPUT DE CÓDIGO ── */
     .code-input {
       width: 100%;
-      border: none;
-      outline: none;
-      padding: 4px 2px;
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 0.82em;
+      min-height: 42px;
+      padding: 6px 4px;
+      border: 2px solid var(--tinta-3);
+      border-radius: 10px;
+      background: var(--tinta);
+      color: var(--papel);
+      font: inherit;
+      font-weight: 600;
       text-align: center;
-      background: var(--white);
       text-transform: uppercase;
     }
 
-    .code-input:focus {
-      outline: 1px dotted var(--navy);
-      outline-offset: -2px;
-    }
+    /* ── RESULTADO ── */
+    .result-inner { display: flex; flex-wrap: wrap; gap: 8px 32px; padding: 4px 8px; }
+    .result-item { display: flex; flex-direction: column; line-height: 1.3; }
+    .result-item-label { color: var(--papel-2); font-size: .82rem; font-weight: 400; }
+    .result-item-value { font-size: 1.25rem; font-weight: 700; }
+    .result-item-value.hi-avg { color: var(--ok); }
+    .result-item-value.hi-cls { color: var(--rosa); }
 
-    /* ── RESULTADO INLINE (dentro da tabela) ── */
-    .result-inner {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      flex-wrap: wrap;
-    }
-
-    .result-item {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .result-item-label {
-      font-family: 'VT323', monospace;
-      font-size: 0.72em;
-      color: #a0c4ff;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .result-item-value {
-      font-family: 'VT323', monospace;
-      font-size: 1.05em;
-      color: var(--white);
-      letter-spacing: 0.03em;
-    }
-
-    .result-item-value.hi-avg { color: #7fffb2; font-size: 1.1em; }
-    .result-item-value.hi-cls { color: #ffe566; }
-
-    /* ── BOTÕES ── */
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin: 12px;
-      flex-wrap: wrap;
-    }
-
-    .btn {
-      font-family: 'VT323', monospace;
-      font-size: 1.05em;
-      letter-spacing: 0.04em;
-      background: var(--silver);
-      color: var(--black);
-      border-top: 3px solid var(--white);
-      border-left: 3px solid var(--white);
-      border-right: 3px solid var(--silver-dark);
-      border-bottom: 3px solid var(--silver-dark);
-      padding: 5px 14px;
-      cursor: pointer;
-      flex: 1;
-      min-width: 110px;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .btn:hover { background: var(--silver-light); }
-    .btn:active {
-      border-top: 3px solid var(--silver-dark);
-      border-left: 3px solid var(--silver-dark);
-      border-right: 3px solid var(--white);
-      border-bottom: 3px solid var(--white);
-    }
-
-    .btn-report { color: var(--navy); }
-    .btn-reset  {
-      flex: 0;
-      min-width: auto;
-      font-size: 0.88em;
-      padding: 2px 10px;
-      border-width: 2px;
-      color: #880000;
-    }
-
-    /* ── RELATÓRIO ── */
-    .report-card {
-      display: none;
-      background: var(--silver-light);
-      border-top: 2px solid var(--white);
-      border-left: 2px solid var(--white);
-      border-right: 2px solid var(--silver-dark);
-      border-bottom: 2px solid var(--silver-dark);
-      margin: 12px;
-      padding: 12px;
-    }
-
-    .report-card-title {
-      font-family: 'VT323', monospace;
-      font-size: 1.05em;
-      color: var(--navy);
-      margin-bottom: 8px;
-      letter-spacing: 0.05em;
-      border-bottom: 1px solid var(--silver-dark);
-      padding-bottom: 4px;
-    }
-
-    #report-output {
-      width: 100%;
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 0.78em;
-      border-top: 2px solid var(--silver-dark);
-      border-left: 2px solid var(--silver-dark);
-      border-right: 2px solid var(--white);
-      border-bottom: 2px solid var(--white);
-      padding: 10px;
-      resize: vertical;
-      min-height: 150px;
-      background: var(--white);
-      color: var(--black);
-      line-height: 1.9;
-      overflow-x: auto;
-      white-space: pre;
-      border-radius: 0;
-    }
-
-    .report-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn-copy {
-      font-family: 'VT323', monospace;
-      font-size: 1em;
-      letter-spacing: 0.04em;
-      background: var(--silver);
-      color: var(--black);
-      border-top: 2px solid var(--white);
-      border-left: 2px solid var(--white);
-      border-right: 2px solid var(--silver-dark);
-      border-bottom: 2px solid var(--silver-dark);
-      padding: 3px 14px;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .btn-copy:hover { background: var(--silver-light); }
-    .btn-copy:active {
-      border-top: 2px solid var(--silver-dark);
-      border-left: 2px solid var(--silver-dark);
-      border-right: 2px solid var(--white);
-      border-bottom: 2px solid var(--white);
-    }
-
-    .copy-msg {
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 0.8em;
-      color: #006600;
-      display: none;
-    }
-
-    /* ── STATUS BAR ── */
-    .status-bar {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      height: 26px;
-      background: var(--silver);
-      border-top: 2px solid var(--white);
-      display: flex;
-      align-items: center;
-      padding: 0 8px;
-      gap: 6px;
-      z-index: 100;
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 0.72em;
-    }
-
-    .status-cell {
-      border-top: 1px solid var(--silver-dark);
-      border-left: 1px solid var(--silver-dark);
-      border-right: 1px solid var(--white);
-      border-bottom: 1px solid var(--white);
-      padding: 1px 8px;
-      height: 18px;
-      display: flex;
-      align-items: center;
-    }
-
-    .status-clock { margin-left: auto; }
-
-    /* ── RESPONSIVO ── */
-
-    /* Desktop: tabela horizontal visível, vertical oculta */
-    @media (min-width: 541px) {
-      .window-body { margin: 16px; }
-      .tbl-horiz th, .tbl-horiz td { font-size: 0.88em; padding: 6px; }
-      #report-output { font-size: 0.85em; }
-    }
-
-    /* Mobile: inverte — mostra vertical, oculta horizontal */
     @media (max-width: 540px) {
       .tbl-horiz { display: none; }
       .tbl-vert  { display: block; }
-      .table-wrapper { min-width: 0; }
-    }
-
-    @media (min-width: 1024px) {
-      body { max-width: 1200px; margin: 0 auto; }
     }
   </style>
 </head>
 
 <body>
 
-<div class="window-titlebar">
-  <span>🧪</span>
-  <span>Calculadora Mucus Cycle Score (MCS)</span>
-  <div class="titlebar-btns">
-    <a class="btn-back" href="index.html">◀ Início</a>
+<header class="topo">
+  <a class="marca" href="index.html">Creighton <span>Tools</span></a>
+  <div class="topo-acoes">
+    <a class="btn-back" href="index.html" title="Voltar ao início">◀ Início</a>
   </div>
-</div>
+</header>
 
-<div class="window-body">
+<main class="pagina">
+  <h1 class="titulo-pagina">Calculadora <em>Mucus Cycle Score</em> (MCS)</h1>
+  <p class="lead">Informe os códigos de muco de cada ciclo para obter a soma, a média e a classificação.</p>
+
   <div id="container"></div>
 
   <div class="btn-row">
@@ -525,7 +90,7 @@
       <span class="copy-msg" id="copy-msg">✓ Copiado!</span>
     </div>
   </div>
-</div>
+</main>
 
 <div class="status-bar">
   <div class="status-cell">Creighton Tools v1.0</div>
@@ -764,7 +329,7 @@ function addCycle() {
               <th colspan="3" style="padding:0;">
                 <table style="width:100%;border-collapse:collapse;">
                   <tr>
-                    <td colspan="3" id="result-v-${id}" style="background:var(--navy);border-color:#1a3080;padding:6px 10px;text-align:left;">
+                    <td colspan="3" id="result-v-${id}">
                       ${resultHTML(0, false)}
                     </td>
                   </tr>

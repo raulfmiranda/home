@@ -1,10 +1,12 @@
 # Status e próximos passos
 
 Restrição atual: manter o projeto **estritamente frontend** (site estático no GitHub Pages).
-Última atualização: 05/12/2026.
+Última atualização: 15/12/2026.
 
 ## ✅ Concluído
 
+- **Tema único** em todas as páginas (`shared/theme.css`), no estilo do Mestre Xadrez, no lugar do visual retrô; agenda e exames ganharam link de volta à Home.
+- **Agenda:** o lembrete de eventos que começam com `(EI)` não inclui mais o pedido de fotos da planilha.
 - **Página de Formulários** (`forms.html`) com abrir, compartilhar pelo WhatsApp e copiar link; atalho na Home e no menu Início.
 - **Agenda: erro "Cannot read properties of undefined (reading 'param')"** — causa: às vezes o Google devolve uma página HTML de erro (com status 200) no lugar do iCal, e o `ical.js` quebra ao lê-la. Solução:
   - a agenda valida a resposta (`BEGIN:VCALENDAR`), tenta de novo até 3 vezes (com limite de 20 s por tentativa) e tem o botão **Atualizar / Tentar novamente**;
@@ -17,7 +19,7 @@ Restrição atual: manter o projeto **estritamente frontend** (site estático no
 
 ### 1. Correções urgentes
 
-- [ ] **Exames com caminhos quebrados** — `exams/exams.html` carrega `auth.js` e `agenda.css`, mas eles só existem em `cal/`. A página abre sem a tela de senha e sem o CSS base. Corrigir para `../cal/auth.js` e `../cal/agenda.css` (ou mover para `shared/`).
+- [ ] **Exames com caminhos quebrados** — `exams/exams.html` carrega `auth.js`, que só existe em `cal/`, e por isso a página abre sem a tela de senha. Corrigir para `../cal/auth.js` (ou mover para `shared/`). _O CSS base já foi resolvido com `shared/theme.css`._
 - [ ] **Autenticação apenas visual** — em `cal/auth.js` a senha é `"s"` em texto puro, e `?s=s` na URL pula a tela. A URL do Apps Script é pública, então qualquer pessoa com o link consegue baixar o iCal completo (nomes de clientes, faturamento).
   - Validar um token no **Apps Script** (o front envia o token e o script recusa chamadas sem ele). Continua sem servidor próprio e é a única proteção real dos dados.
   - Comparar um hash SHA-256 (`crypto.subtle`) em vez da senha em texto puro, e remover o atalho pela URL.
@@ -25,7 +27,7 @@ Restrição atual: manter o projeto **estritamente frontend** (site estático no
 
 ### 2. Organização do código
 
-- [ ] Separar CSS e JS em arquivos próprios. `etc-eta`, `mcs`, `track`, `forms` e `index` têm `<style>` e `<script>` grandes, com o tema retrô duplicado. Criar `shared/retro.css` e `shared/ui.js` (relógio, copiar para a área de transferência, aviso "Copiado!").
+- [ ] Separar o JS em arquivos próprios (o CSS comum já está em `shared/theme.css`). Criar `shared/ui.js` (relógio, copiar para a área de transferência, aviso "Copiado!").
 - [ ] Usar ES Modules (`<script type="module">`), sem build.
 - [ ] Separar a lógica pura da interface: `getCreightonMidpoint`, `computeETA`, `scoreMucus`, `classifyMCS`, `findAvailableSlots`, `computeRevenue`.
 - [ ] Criar testes para as regras clínicas (ETC: intervalo par/ímpar e escolha do dia par; MCS). Pode ser `tests.html` ou `node --test` rodando só localmente.
@@ -37,14 +39,12 @@ Restrição atual: manter o projeto **estritamente frontend** (site estático no
 - [ ] Transformar em PWA (`manifest.json` + service worker): funcionar offline e poder ser instalado no celular.
 - [ ] Agenda: guardar o último iCal válido no `localStorage` para exibir na hora (atenção: dados de clientes ficariam no aparelho).
 - [ ] `@media print` nos relatórios (ETC, MCS, exames).
-- [ ] Link de volta à Home na agenda e nos exames.
 
 ### 4. Acessibilidade e qualidade
 
 - [ ] Trocar os `onmouseenter`/`onclick` escritos no HTML do `index.html` por `addEventListener`.
 - [ ] Menu Iniciar: fechar com Esc e adicionar `aria-expanded`.
-- [ ] Rever o contraste das fontes VT323/Share Tech Mono em tamanhos pequenos; respeitar `prefers-reduced-motion`.
-- [ ] Google Fonts com `<link rel="preconnect">` em vez de `@import` no CSS, ou hospedar as fontes no repositório.
+- [ ] Hospedar as fontes no repositório em vez de usar o Google Fonts.
 - [ ] `ical.js` vem do unpkg sem `integrity`: adicionar SRI ou ter uma cópia local.
 
 ### 5. Ferramentas de desenvolvimento

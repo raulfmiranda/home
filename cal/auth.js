@@ -22,18 +22,18 @@
     overlay.id = "auth-overlay";
     overlay.style.cssText = [
       "position:fixed", "inset:0", "z-index:999999", "display:flex",
-      "align-items:center", "justify-content:center", "background:#1e1e2f",
-      "font-family:sans-serif", "color:#fff", "visibility:visible"
+      "align-items:center", "justify-content:center", "background:#0f0b24",
+      "font-family:'Space Grotesk',system-ui,sans-serif", "color:#f5f2ff", "visibility:visible"
     ].join(";");
 
     overlay.innerHTML =
-      '<div style="background:#2a2a3d;padding:32px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.4);text-align:center;min-width:280px">' +
-        '<h2 style="margin:0 0 16px;font-size:1.2rem">Acesso restrito</h2>' +
-        '<p style="margin:0 0 16px;font-size:.9rem;color:#ccc">Digite a senha para continuar</p>' +
-        '<input type="text" id="auth-password-input" inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Senha" style="width:100%;padding:10px;border-radius:6px;border:1px solid #555;background:#1e1e2f;color:transparent;font-size:1rem;box-sizing:border-box;margin-bottom:12px;caret-color:transparent;text-shadow:none;-webkit-text-security:none">' +
-        '<p id="auth-field-status" role="status" aria-live="polite" style="margin:0 0 12px;font-size:.85rem;color:#ccc">Campo vazio</p>' +
-        '<button id="auth-submit-btn" type="button" style="width:100%;padding:10px;border:0;border-radius:6px;background:#4c8bf5;color:#fff;font-size:1rem;cursor:pointer">Entrar</button>' +
-        '<p id="auth-error-msg" role="alert" style="color:#ff6b6b;font-size:.85rem;margin:12px 0 0;visibility:hidden">Senha incorreta.</p>' +
+      '<div style="background:#19133a;padding:32px;border:1px solid #2c2360;border-radius:18px;text-align:center;width:min(360px,92vw)">' +
+        '<h2 style="margin:0 0 8px;font-family:Fraunces,Georgia,serif;font-size:1.7rem;font-weight:600">Acesso restrito</h2>' +
+        '<p style="margin:0 0 16px;font-size:1rem;color:#c9c2ee">Digite a senha para continuar</p>' +
+        '<input type="text" id="auth-password-input" inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Senha" style="width:100%;padding:10px;border-radius:10px;border:2px solid #4b36c9;background:#0f0b24;color:transparent;font-size:1rem;box-sizing:border-box;margin-bottom:12px;caret-color:transparent;text-shadow:none;-webkit-text-security:none">' +
+        '<p id="auth-field-status" role="status" aria-live="polite" style="margin:0 0 12px;font-size:.9rem;color:#c9c2ee">Campo vazio</p>' +
+        '<button id="auth-submit-btn" type="button" style="width:100%;padding:11px;border:0;border-radius:999px;background:#ff5fd2;color:#0f0b24;font:inherit;font-weight:600;cursor:pointer">Entrar</button>' +
+        '<p id="auth-error-msg" role="alert" style="color:#ff8274;font-size:.85rem;margin:12px 0 0;visibility:hidden">Senha incorreta.</p>' +
       '</div>';
 
     document.documentElement.appendChild(overlay);
