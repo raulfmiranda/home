@@ -195,7 +195,8 @@ function resultHTML(total, hasAny) {
   }
   const avg    = total / 6;
   const avgStr = avg.toFixed(1).replace('.', ',');
-  const cls    = classifyMCS(avg);
+  // Classifica a média já arredondada: as faixas têm uma casa decimal
+  const cls    = classifyMCS(parseFloat(avg.toFixed(1)));
   return `<div class="result-inner">
     <div class="result-item">
       <span class="result-item-label">Soma</span>
@@ -244,6 +245,8 @@ function resetCycle(cycleId) {
   for (let i = 0; i < 6; i++) {
     const inp = document.getElementById(`code-${cycleId}-${i}`);
     if (inp) inp.value = '';
+    const inpV = document.getElementById(`code-v-${cycleId}-${i}`);
+    if (inpV) inpV.value = '';
     const sh = document.getElementById(`score-h-${cycleId}-${i}`);
     if (sh) sh.textContent = '';
     const sv = document.getElementById(`score-v-${cycleId}-${i}`);
@@ -264,10 +267,10 @@ function addCycle() {
   div.className = 'card';
   div.id        = `cycle-${id}`;
 
-  // Gera inputs únicos para cada dia (compartilhados entre tabelas h e v)
+  // Inputs da tabela horizontal; os da vertical (code-v-ID-I) são mantidos iguais por syncAndUpdate
   const inputsHTML = DAYS.map((_, i) =>
     `<input class="code-input" id="code-${id}-${i}"
-            oninput="updateCycleResult(${id})"
+            oninput="syncAndUpdate(${id}, ${i}, this.value)"
             placeholder="—" maxlength="8">`
   );
 
@@ -353,18 +356,16 @@ function addCycle() {
     ${vertHTML}`;
 
   document.getElementById('container').appendChild(div);
-
-  // Sincroniza inputs da tabela vertical com os da horizontal
-  // (ambas as tabelas referenciam os mesmos IDs code-ID-I)
-  // A tabela vertical usa IDs code-v-ID-I que fazem bridge via syncAndUpdate
 }
 
-/* ── Sincroniza input vertical → horizontal e recalcula ── */
+/* ── Mantém iguais os inputs das duas tabelas e recalcula ── */
 function syncAndUpdate(cycleId, dayIndex, val) {
-  const hInput = document.getElementById(`code-${cycleId}-${dayIndex}`);
-  if (hInput) hInput.value = val;
+  // Só altera o input que está diferente, para não mover o cursor de quem digita
+  [`code-${cycleId}-${dayIndex}`, `code-v-${cycleId}-${dayIndex}`].forEach(inputId => {
+    const inp = document.getElementById(inputId);
+    if (inp && inp.value !== val) inp.value = val;
+  });
   updateCycleResult(cycleId);
-  // Também sincroniza pontuação no vertical via updateCycleResult
 }
 
 /* ── Relatório ── */

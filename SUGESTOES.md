@@ -1,7 +1,7 @@
 # Status e próximos passos
 
 Restrição atual: manter o projeto **estritamente frontend** (site estático no GitHub Pages).
-Última atualização: 15/12/2026.
+Última atualização: 17/12/2026.
 
 ## ✅ Concluído
 
@@ -14,6 +14,7 @@ Restrição atual: manter o projeto **estritamente frontend** (site estático no
   - a implantação extra "Claude 1" foi arquivada (só existe uma URL pública ativa).
 - README atualizado com todas as páginas e o funcionamento do proxy.
 - **Página de Pedido de Material** (`pedido.html`): pacotes → adesivos individuais e total (padrão 10 pacotes, − e + de 5 em 5), números de "Pedir" copiáveis com um toque, dados fixos e endereço de entrega salvos no `localStorage`, link do formulário numa barra no topo (nova aba); atalho na Home e no menu Início. _Ideia futura:_ gerar um link pré-preenchido do Google Forms (parâmetros `entry.*`) com os dados e as quantidades.
+- **Calculadora MCS:** o **Resetar** agora limpa os códigos também no celular; os códigos continuam na tela ao girar o aparelho; soma 34 (média 5,7) é classificada como "Médio Limitado" na tela, igual ao relatório (antes aparecia "Indeterminado").
 
 ## 🔜 Próximos passos
 
