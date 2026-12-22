@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Gerador de orçamento de materiais para enviar pelo WhatsApp.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0f0b24">
+  <title>Orçamento — Creighton Tools</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="shared/theme.css">
+  <style>
+    .card { display: flex; flex-direction: column; gap: 14px; }
+    .card-title { margin-bottom: 0; }
+    .card-desc { max-width: 70ch; color: var(--papel-2); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    /* ── PRODUTOS ── */
+    .items { list-style: none; }
+    .item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto 120px;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--tinta-3);
+    }
+    .item-name { font-weight: 600; }
+    .item-price { display: block; color: var(--papel-2); font-size: .88rem; font-weight: 400; }
+    .item-subtotal { font-variant-numeric: tabular-nums; text-align: right; }
+    .item.vazio .item-subtotal { color: var(--papel-2); }
+
+    .swatch {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      margin-right: 10px;
+      border: 1px solid #fff6;
+      border-radius: 5px;
+      vertical-align: -3px;
+    }
+
+    .stepper { display: flex; align-items: center; gap: 6px; }
+    .stepper .btn { width: 42px; padding: 0; font-size: 1.2rem; touch-action: manipulation; }
+    .stepper input { width: 76px; font-weight: 700; text-align: center; }
+
+    .total { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-weight: 700; }
+    .total output { color: var(--rosa); font-family: var(--serif); font-size: 1.8rem; line-height: 1.2; }
+
+    /* ── CAMPOS ── */
+    .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .field label { color: var(--papel-2); font-weight: 500; }
+    .field input, .field textarea { width: 100%; }
+    .field textarea { resize: vertical; }
+
+    /* ── PREÇOS ── */
+    summary.card-title { cursor: pointer; }
+    #prices-form { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+    .price-line { display: flex; align-items: center; gap: 8px; }
+    .field .price-line input { width: 120px; text-align: right; }
+    input[aria-invalid="true"] { border-color: var(--erro); }
+
+    /* ── MENSAGEM ── */
+    #preview {
+      padding: 14px;
+      border: 2px solid var(--tinta-3);
+      border-radius: 10px;
+      background: var(--tinta);
+      font: inherit;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .msg { color: var(--ok); font-weight: 600; }
+    .msg.erro { color: var(--erro); }
+
+    @media (min-width: 768px) {
+      .field { grid-template-columns: 220px minmax(0, 1fr); align-items: center; }
+    }
+
+    @media (max-width: 600px) {
+      .item { grid-template-columns: minmax(0, 1fr) auto; }
+      .item-name { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- TOPO -->
+<header class="topo">
+  <a class="marca" href="index.html">Creighton <span>Tools</span></a>
+  <div class="topo-acoes">
+    <a class="btn-back" href="index.html" title="Voltar ao início">◀ Início</a>
+  </div>
+</header>
+
+<main class="pagina pagina-estreita">
+  <h1 class="titulo-pagina">Gerador de <em>Orçamento</em></h1>
+  <p class="lead">Informe as quantidades e envie o orçamento para a cliente pelo WhatsApp.</p>
+
+  <!-- 1. PRODUTOS -->
+  <section class="card" aria-labelledby="items-title">
+    <h2 class="card-title" id="items-title"><span aria-hidden="true">🛒</span> Materiais</h2>
+    <ul class="items" id="items"></ul>
+    <div class="total"><span>Total</span><output id="total"></output></div>
+    <div class="row">
+      <button class="btn" type="button" id="clear-quote">🧹 Novo orçamento</button>
+    </div>
+  </section>
+
+  <!-- 2. PREÇOS -->
+  <details class="card" id="prices">
+    <summary class="card-title"><span aria-hidden="true">🏷️</span> Alterar preços</summary>
+    <form id="prices-form" novalidate>
+      <p class="card-desc">
+        Os novos preços ficam salvos só neste navegador e valem para os próximos orçamentos.
+      </p>
+      <div id="price-fields" style="display: contents"></div>
+      <div class="row">
+        <button class="btn" type="submit">💾 Salvar preços</button>
+        <button class="btn" type="button" id="reset-prices">↩️ Restaurar padrão</button>
+        <span class="msg" id="prices-msg" role="status"></span>
+      </div>
+    </form>
+  </details>
+
+  <!-- 3. CLIENTE -->
+  <section class="card" aria-labelledby="client-title">
+    <h2 class="card-title" id="client-title"><span aria-hidden="true">👤</span> Cliente (opcional)</h2>
+    <div class="field">
+      <label for="client-name">Nome</label>
+      <input type="text" id="client-name" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="client-phone">WhatsApp com DDD</label>
+      <input type="text" id="client-phone" inputmode="tel" autocomplete="off" placeholder="Vazio: escolher o contato depois">
+    </div>
+    <div class="field">
+      <label for="notes">Observações</label>
+      <textarea id="notes" rows="2" placeholder="Ex.: forma de pagamento, prazo de entrega"></textarea>
+    </div>
+  </section>
+
+  <!-- 4. PAGAMENTO -->
+  <section class="card" aria-labelledby="payment-title">
+    <h2 class="card-title" id="payment-title"><span aria-hidden="true">💠</span> Pagamento</h2>
+    <div class="field">
+      <label for="pix-key">Minha chave Pix</label>
+      <input type="text" id="pix-key" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <p class="card-desc" id="pix-hint">
+      Preencha uma vez: a chave fica salva só neste navegador. Sem ela, a mensagem sai sem os dados de pagamento.
+    </p>
+  </section>
+
+  <!-- 5. MENSAGEM -->
+  <section class="card" aria-labelledby="message-title">
+    <h2 class="card-title" id="message-title"><span aria-hidden="true">💬</span> Mensagem</h2>
+    <div id="preview"></div>
+    <div class="row">
+      <button class="btn primario" type="button" id="send-wa">💬 Enviar pelo WhatsApp</button>
+      <button class="btn" type="button" id="copy-quote">📋 Copiar orçamento</button>
+      <span class="msg" id="send-msg" role="status"></span>
+    </div>
+  </section>
+</main>
+
+<!-- BARRA DE STATUS -->
+<div class="status-bar">
+  <div class="status-cell">Sistema Creighton Tools v1.0</div>
+  <div class="status-cell">Orçamento</div>
+  <div class="status-cell status-clock" id="status-clock"></div>
+</div>
+
+<script>
+/* ------------------ CONFIGURAÇÃO ------------------ */
+// Preços padrão em CENTAVOS (2000 = R$ 20,00). O "id" identifica o preço salvo: não alterar.
+const PRODUCTS = [
+  { id: 'planilha',      name: 'Planilha',                 price: 2000 },
+  { id: 'verde-liso',    name: 'Adesivo Verde liso',       price: 200, color: '#2e9e4a' },
+  { id: 'branco-bebe',   name: 'Adesivo Branco com bebê',  price: 200, color: '#ffffff' },
+  { id: 'vermelho',      name: 'Adesivo Vermelho',         price: 200, color: '#d32f2f' },
+  { id: 'verde-bebe',    name: 'Adesivo Verde com bebê',   price: 200, color: '#7ccf8a' },
+  { id: 'amarelo-bebe',  name: 'Adesivo Amarelo com bebê', price: 200, color: '#ffe98a' },
+  { id: 'amarelo-liso',  name: 'Adesivo Amarelo liso',     price: 200, color: '#f5c518' }
+];
+
+const STORAGE_PRICES = 'orcamento.precos';   // guarda só os preços diferentes do padrão
+const STORAGE_PIX    = 'orcamento.pix';      // chave Pix: fica só no aparelho, nunca no código (site público)
+
+/* ------------------ UTILIDADES ------------------ */
+const $ = (id) => document.getElementById(id);
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+const moneyFormat = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const formatMoney = (cents) => moneyFormat.format(cents / 100);
+const formatPriceInput = (cents) => (cents / 100).toFixed(2).replace('.', ',');
+
+// Aceita "20", "20,5", "20.50", "1.234,56" e "R$ 20,00". Devolve centavos, ou null se for inválido.
+function parseMoney(text) {
+  let s = text.replace(/R\$|\s/gi, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, '');
+  s = s.replace(',', '.');
+  return /^\d{1,6}(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Alternativa para navegadores sem a API de clipboard (inclui iOS antigo).
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+}
+
+function flash(msgEl, text, isError = false) {
+  msgEl.textContent = text;
+  msgEl.classList.toggle('erro', isError);
+  clearTimeout(msgEl._t);
+  msgEl._t = setTimeout(() => { msgEl.textContent = ''; }, isError ? 5000 : 2000);
+}
+
+/* ------------------ PREÇOS ------------------ */
+let customPrices = loadPrices();
+const priceInputs = {};
+
+function loadPrices() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_PRICES)) || {};
+    return Object.fromEntries(Object.entries(saved).filter(([, v]) => Number.isInteger(v) && v >= 0));
+  } catch {
+    return {};
+  }
+}
+
+const priceOf = (product) => customPrices[product.id] ?? product.price;
+
+function savePrices(prices) {
+  customPrices = prices;
+  let saved = true;
+  try { localStorage.setItem(STORAGE_PRICES, JSON.stringify(prices)); } catch { saved = false; }
+  fillPriceInputs();
+  render();
+  return saved;
+}
+
+function buildPriceFields() {
+  PRODUCTS.forEach((p) => {
+    const field = el('div', 'field');
+    const label = el('label', '', p.name);
+    const line = el('div', 'price-line');
+    const input = el('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.autocomplete = 'off';
+    input.id = label.htmlFor = `price-${p.id}`;
+    line.append(el('span', '', 'R$'), input);
+    field.append(label, line);
+    $('price-fields').appendChild(field);
+    priceInputs[p.id] = input;
+  });
+}
+
+function fillPriceInputs() {
+  PRODUCTS.forEach((p) => {
+    priceInputs[p.id].value = formatPriceInput(priceOf(p));
+    priceInputs[p.id].removeAttribute('aria-invalid');
+  });
+}
+
+$('prices-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const prices = {};
+  let firstInvalid = null;
+  PRODUCTS.forEach((p) => {
+    const input = priceInputs[p.id];
+    const cents = parseMoney(input.value);
+    input.removeAttribute('aria-invalid');
+    if (cents === null) {
+      input.setAttribute('aria-invalid', 'true');
+      firstInvalid ??= input;
+    } else if (cents !== p.price) {
+      prices[p.id] = cents;
+    }
+  });
+  if (firstInvalid) {
+    firstInvalid.focus();
+    flash($('prices-msg'), '✗ Preço inválido. Use o formato 20,00', true);
+    return;
+  }
+  if (savePrices(prices)) flash($('prices-msg'), '✓ Preços salvos');
+  else flash($('prices-msg'), '✗ Não foi possível salvar; os preços valem só até fechar a página', true);
+});
+
+$('reset-prices').addEventListener('click', () => {
+  if (!confirm('Voltar todos os preços para o padrão?')) return;
+  if (savePrices({})) flash($('prices-msg'), '✓ Preços padrão restaurados');
+  else flash($('prices-msg'), '✗ Não foi possível salvar neste navegador', true);
+});
+
+/* ------------------ ORÇAMENTO ------------------ */
+const rows = {};
+
+function getQty(id) {
+  const n = Math.floor(Number(rows[id].input.value));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function buildItems() {
+  PRODUCTS.forEach((p) => {
+    const row = el('li', 'item');
+
+    const name = el('div', 'item-name');
+    const icon = p.color ? el('span', 'swatch') : el('span', '', '📄 ');
+    if (p.color) icon.style.background = p.color;
+    icon.setAttribute('aria-hidden', 'true');
+    const price = el('span', 'item-price');
+    name.append(icon, p.name, price);
+
+    const stepper = el('div', 'stepper');
+    const input = el('input');
+    input.type = 'number';
+    input.min = 0;
+    input.step = 1;
+    input.inputMode = 'numeric';
+    input.value = 0;
+    input.setAttribute('aria-label', `Quantidade: ${p.name}`);
+    input.addEventListener('input', render);
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('blur', () => { input.value = getQty(p.id); });
+
+    const stepButton = (symbol, delta, verb) => {
+      const btn = el('button', 'btn', symbol);
+      btn.type = 'button';
+      btn.setAttribute('aria-label', `${verb} ${p.name}`);
+      btn.addEventListener('click', () => {
+        input.value = Math.max(0, getQty(p.id) + delta);
+        render();
+      });
+      return btn;
+    };
+    stepper.append(stepButton('−', -1, 'Diminuir'), input, stepButton('+', 1, 'Aumentar'));
+
+    const subtotal = el('div', 'item-subtotal');
+    row.append(name, stepper, subtotal);
+    $('items').appendChild(row);
+    rows[p.id] = { row, input, price, subtotal };
+  });
+}
+
+function computeQuote() {
+  const items = PRODUCTS.map((p) => {
+    const qty = getQty(p.id);
+    const price = priceOf(p);
+    return { id: p.id, name: p.name, qty, price, subtotal: qty * price };
+  });
+  return { items, total: items.reduce((sum, i) => sum + i.subtotal, 0) };
+}
+
+function buildMessage(quote) {
+  const name = $('client-name').value.trim();
+  const notes = $('notes').value.trim();
+  const pixKey = $('pix-key').value.trim();
+  const lines = quote.items
+    .filter((i) => i.qty > 0)
+    .map((i) => `• ${i.qty} × ${i.name} (${formatMoney(i.price)} cada): ${formatMoney(i.subtotal)}`);
+
+  const parts = [
+    'Segue o orçamento:',
+    `*Orçamento${name ? ` para ${name}` : ''}* (${new Date().toLocaleDateString('pt-BR')})\n${lines.join('\n')}`,
+    `*Total: ${formatMoney(quote.total)}*`
+  ];
+  if (notes) parts.push(`Observações: ${notes}`);
+  if (pixKey) {
+    parts.push(
+      `*Chave Pix:* ${pixKey}`,
+      'Após o pagamento, por gentileza, envie o comprovante por aqui. Agradeço desde já!'
+    );
+  }
+  return parts.join('\n\n');
+}
+
+function render() {
+  const quote = computeQuote();
+  quote.items.forEach((i) => {
+    const { row, price, subtotal } = rows[i.id];
+    price.textContent = `${formatMoney(i.price)} a unidade`;
+    subtotal.textContent = formatMoney(i.subtotal);
+    row.classList.toggle('vazio', i.qty === 0);
+  });
+  $('total').textContent = formatMoney(quote.total);
+
+  const isEmpty = quote.items.every((i) => i.qty === 0);
+  $('preview').textContent = isEmpty
+    ? 'Informe a quantidade de pelo menos um material para gerar o orçamento.'
+    : buildMessage(quote);
+  $('send-wa').disabled = isEmpty;
+  $('copy-quote').disabled = isEmpty;
+}
+
+// Devolve o número com código do país, '' se estiver em branco, ou null se for inválido.
+function parsePhone(text) {
+  const digits = text.replace(/\D/g, '');
+  if (!text.trim()) return '';
+  if (text.trim().startsWith('+')) return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
+  const national = digits.replace(/^0+/, '');
+  if (/^\d{10,11}$/.test(national)) return `55${national}`;
+  return /^55\d{10,11}$/.test(national) ? national : null;
+}
+
+const phoneInput = $('client-phone');
+phoneInput.addEventListener('input', () => phoneInput.removeAttribute('aria-invalid'));
+
+$('send-wa').addEventListener('click', () => {
+  const phone = parsePhone(phoneInput.value);
+  if (phone === null) {
+    phoneInput.setAttribute('aria-invalid', 'true');
+    phoneInput.focus();
+    flash($('send-msg'), '✗ Confira o número do WhatsApp (com DDD)', true);
+    return;
+  }
+  const url = `https://wa.me/${phone}?text=${encodeURIComponent(buildMessage(computeQuote()))}`;
+  window.open(url, '_blank', 'noopener');
+});
+
+$('copy-quote').addEventListener('click', async () => {
+  if (await copyText(buildMessage(computeQuote()))) flash($('send-msg'), '✓ Copiado!');
+  else flash($('send-msg'), '✗ Não foi possível copiar', true);
+});
+
+$('client-name').addEventListener('input', render);
+$('notes').addEventListener('input', render);
+
+$('pix-key').addEventListener('input', () => {
+  try { localStorage.setItem(STORAGE_PIX, $('pix-key').value.trim()); } catch {}
+  render();
+});
+
+$('clear-quote').addEventListener('click', () => {
+  if (!confirm('Limpar as quantidades e os dados da cliente?')) return;
+  Object.values(rows).forEach(({ input }) => { input.value = 0; });
+  ['client-name', 'client-phone', 'notes'].forEach((id) => { $(id).value = ''; });
+  phoneInput.removeAttribute('aria-invalid');
+  render();
+});
+
+/* ------------------ RELÓGIO ------------------ */
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  $('status-clock').textContent = `${hh}:${mm}`;
+}
+
+/* ------------------ INÍCIO ------------------ */
+buildPriceFields();
+buildItems();
+fillPriceInputs();
+try { $('pix-key').value = localStorage.getItem(STORAGE_PIX) || ''; } catch {}
+render();
+updateClock();
+setInterval(updateClock, 10000);
+</script>
+
+</body>
+</html>

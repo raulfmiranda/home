@@ -73,6 +73,14 @@ Auxílio para o pedido de adesivos pelo Google Forms.
 - Os dados que se repetem no formulário (e-mail, nome, CPF/CNPJ, categoria e endereço de entrega: rua, número, complemento, bairro, cidade, UF, CEP) ficam salvos **só no `localStorage`** do aparelho (chave `pedido.dados`), nunca no repositório, com botões para copiar. É preciso salvar uma vez em cada navegador/aparelho
 - Para testar o `localStorage` localmente, sirva a pasta por HTTP (ex.: `python -m http.server`); aberta como arquivo, a página pode não conseguir salvar
 
+### 💰 Orçamento (`orcamento.html`)
+Gera o orçamento de materiais (planilha e adesivos) para a cliente.
+- Informa-se a quantidade de cada material; subtotais, total e a prévia da mensagem são atualizados na hora
+- **Enviar pelo WhatsApp** abre a conversa com o número informado ou, sem número, deixa escolher o contato; há também **Copiar orçamento**
+- Nome, número da cliente e observações são opcionais e **não ficam salvos**
+- A mensagem inclui a **chave Pix** e o pedido do comprovante. A chave é digitada uma vez e fica **só no `localStorage`** do aparelho (chave `orcamento.pix`), nunca no repositório; sem ela, essa parte não é incluída
+- **Alterar preços** salva os novos valores **só no `localStorage`** do aparelho (chave `orcamento.precos`), com botão para restaurar o padrão. Para mudar o preço padrão em todos os aparelhos, editar a constante `PRODUCTS` (valores em centavos); um preço já alterado no aparelho continua valendo até ser restaurado
+
 ---
 
 ## ☁️ Proxy do iCal (Google Apps Script)
@@ -110,6 +118,7 @@ mcs.html                    Calculadora MCS
 track.html                  Acompanhamento do ciclo
 forms.html                  Formulários do Google Forms
 pedido.html                 Pedido de material (cálculo de adesivos por pacote)
+orcamento.html              Orçamento de materiais para enviar pelo WhatsApp
 shared/theme.css            Tema único de todas as páginas (cores, fontes, botões, cartões, tabelas)
 cal/                        Agenda CrMS (agenda.html, agenda.js, agenda.css, auth.js)
 exams/                      Exames OR/CR (exams.html, exams.js, exams.css, imagens)
