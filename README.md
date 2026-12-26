@@ -50,7 +50,7 @@ O estado fica salvo no `#hash` da URL (link compartilhável), e é possível exp
 Agenda dos encontros, protegida por senha simples (`cal/auth.js`).
 - Lê o iCal do Google Calendar por meio de um proxy no Google Apps Script (ver abaixo)
 - Mostra o mês atual e o seguinte, detalhes de cada evento e uma tabela de faturamento
-- Gera textos para o WhatsApp: boas-vindas, lembrete de encontro e sugestão de horários livres
+- Gera textos para o WhatsApp: boas-vindas, convite de inscrição no Encontro Introdutório (link em `INTRO_FORM_LINK`, em `cal/agenda.js`; o mesmo formulário está em `forms.html`), lembrete de encontro e sugestão de horários livres
 - No lembrete, o pedido de fotos da planilha não é incluído quando o nome do evento começa com `(EI)`
 - **Carregamento resiliente:** valida se a resposta é um iCal (`BEGIN:VCALENDAR`), tenta de novo até 3 vezes em falhas temporárias e tem o botão **🔄 Atualizar / Tentar novamente**, que mantém os dados anteriores na tela se a atualização falhar
 

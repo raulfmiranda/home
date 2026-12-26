@@ -16,6 +16,7 @@ const WEEKDAYS_FULL = [
   "domingo", "segunda-feira", "terça-feira", "quarta-feira",
   "quinta-feira", "sexta-feira", "sábado"
 ];
+const INTRO_FORM_LINK = "https://docs.google.com/forms/d/e/1FAIpQLSdn0dwysysDQeHONBcydd139MHc6tNcDkGYgDv6mvyDC1HyRw/viewform";
 const SUBSCRIBE_FORM_LINK = "https://docs.google.com/forms/d/e/1FAIpQLScCJZckTJpowlCPlCNT74XNwXRSbGeNgZBiES9xEO0RvrItJg/viewform?usp=sharing&ouid=103560756861124673676";
 const SESSION_PATTERN = /(?<![\p{L}\p{N}])(?:SS[1-9]|EI)(?![\p{L}\p{N}])/iu;
 
@@ -36,6 +37,7 @@ const modalLocationEl = document.getElementById("modal-location");
 const modalDescriptionEl = document.getElementById("modal-description");
 const modalCloseBtn = document.getElementById("modal-close");
 const welcomeWhatsappBtn = document.getElementById("welcome-whatsapp-btn");
+const inviteWhatsappBtn = document.getElementById("invite-whatsapp-btn");
 const modalReminderSection = document.getElementById("modal-reminder-section");
 const modalIsNewClientCheckbox = document.getElementById("modal-is-new-client");
 const modalCopyReminderBtn = document.getElementById("modal-copy-reminder-btn");
@@ -56,6 +58,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeModal();
 });
 welcomeWhatsappBtn.addEventListener("click", handleCopyWelcomeText);
+inviteWhatsappBtn.addEventListener("click", handleCopyInviteText);
 modalCopyReminderBtn.addEventListener("click", handleCopyReminderText);
 suggestSlotsBtn.addEventListener("click", handleCopySuggestedSlotsText);
 
@@ -405,6 +408,22 @@ async function handleCopyWelcomeText() {
   const text = buildWelcomeWhatsappText();
   await copyTextToClipboard(text);
   flashButtonFeedback(welcomeWhatsappBtn, "✅ Copiado!");
+}
+
+function buildInviteWhatsappText() {
+  return (
+    "Gostaria de convidá-la a realizar a sua inscrição no *Encontro Introdutório*, o primeiro passo para conhecer o método. Para isso, peço, por gentileza, que preencha o formulário abaixo:\n\n" +
+    "📝 *Formulário de Inscrição:*\n" +
+    INTRO_FORM_LINK + "\n\n" +
+    "As suas respostas me ajudarão a conhecer melhor as suas necessidades e os seus objetivos, para que eu possa preparar o nosso encontro com mais atenção.\n\n" +
+    "Após o preenchimento, por favor, avise-me. Se tiver qualquer dúvida, estou à disposição."
+  );
+}
+
+async function handleCopyInviteText() {
+  const text = buildInviteWhatsappText();
+  await copyTextToClipboard(text);
+  flashButtonFeedback(inviteWhatsappBtn, "✅ Copiado!");
 }
 
 function extractSessionCode(summary) {
