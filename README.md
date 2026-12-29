@@ -51,7 +51,10 @@ Agenda dos encontros, protegida por senha simples (`cal/auth.js`).
 - Lê o iCal do Google Calendar por meio de um proxy no Google Apps Script (ver abaixo)
 - Mostra o mês atual e o seguinte, detalhes de cada evento e uma tabela de faturamento
 - Gera textos para o WhatsApp: boas-vindas, convite de inscrição no Encontro Introdutório (link em `INTRO_FORM_LINK`, em `cal/agenda.js`; o mesmo formulário está em `forms.html`), lembrete de encontro e sugestão de horários livres
-- No lembrete, o pedido de fotos da planilha não é incluído quando o nome do evento começa com `(EI)`
+- No lembrete, o pedido de fotos da planilha não é incluído quando o nome do evento começa com `(EI)` ou `(EI-26)`
+- **Padrão dos títulos:** `(EI-26) Nome` e `(SS1-26) Nome` a `(SS8-26) Nome`. O número é o ano em que a cliente **iniciou** (ano do EI dela) e vale para todos os encontros dela, mesmo nos anos seguintes
+- **Cancelados:** `(SS1-cancel) Nome` ou qualquer outro texto no lugar do ano (ex.: `(SS6-gravidez)`) não entra no faturamento
+- **Preços:** ficam em `PRICES_BY_START_YEAR`, em `cal/agenda.js`, por ano de início; são usados no lembrete e no faturamento (as boas-vindas usam o ano mais recente). No reajuste anual, acrescentar uma linha. Sem o ano no título, o preço é estimado pela data do evento e a agenda mostra um aviso
 - **Carregamento resiliente:** valida se a resposta é um iCal (`BEGIN:VCALENDAR`), tenta de novo até 3 vezes em falhas temporárias e tem o botão **🔄 Atualizar / Tentar novamente**, que mantém os dados anteriores na tela se a atualização falhar
 
 ### 📝 Exames (`exams/exams.html`)

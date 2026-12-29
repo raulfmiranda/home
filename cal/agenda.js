@@ -20,6 +20,18 @@ const INTRO_FORM_LINK = "https://docs.google.com/forms/d/e/1FAIpQLSdn0dwysysDQeH
 const SUBSCRIBE_FORM_LINK = "https://docs.google.com/forms/d/e/1FAIpQLScCJZckTJpowlCPlCNT74XNwXRSbGeNgZBiES9xEO0RvrItJg/viewform?usp=sharing&ouid=103560756861124673676";
 const SESSION_PATTERN = /(?<![\p{L}\p{N}])(?:SS[1-9]|EI)(?![\p{L}\p{N}])/iu;
 
+// Titulo de encontro valido: "(EI-26) Nome", "(SS1-26) Nome" (ou sem o ano: "(EI) Nome").
+// Titulos como "(SS1-cancel)" ou "(SS6-gravidez)" nao casam: nao foram pagos.
+const SESSION_TITLE_PATTERN = /^\s*\(\s*(EI|SS[1-8])\s*(?:-\s*(\d{2})\s*)?\)/i;
+
+// Precos (R$) pelo ano em que a cliente INICIOU (ano do EI dela), valido para todos os encontros dela.
+// No reajuste anual, basta acrescentar uma linha com o novo ano.
+const PRICES_BY_START_YEAR = {
+  2025: { ei: 330, ss: 220 },
+  2026: { ei: 340, ss: 230 },
+  2027: { ei: 350, ss: 240 }
+};
+
 // Parametros de sugestao de horarios (Funcionalidade 3)
 const SUGGEST_ALLOWED_WEEKDAYS = [1, 3, 5];
 const SUGGEST_ALLOWED_START_HOURS = [10, 14, 16];
@@ -39,7 +51,7 @@ const modalCloseBtn = document.getElementById("modal-close");
 const welcomeWhatsappBtn = document.getElementById("welcome-whatsapp-btn");
 const inviteWhatsappBtn = document.getElementById("invite-whatsapp-btn");
 const modalReminderSection = document.getElementById("modal-reminder-section");
-const modalIsNewClientCheckbox = document.getElementById("modal-is-new-client");
+const modalPriceHint = document.getElementById("modal-price-hint");
 const modalCopyReminderBtn = document.getElementById("modal-copy-reminder-btn");
 const modalCopyFeedback = document.getElementById("modal-copy-feedback");
 const suggestSlotsBtn = document.getElementById("suggest-slots-btn");
@@ -357,7 +369,7 @@ function openModal(ev) {
   modalDescriptionEl.textContent = ev.description || "";
   const isSessionEvent = SESSION_PATTERN.test(ev.summary || "");
   if (isSessionEvent) {
-    modalIsNewClientCheckbox.checked = true;
+    modalPriceHint.textContent = buildPriceHint(ev);
     modalReminderSection.classList.remove("hidden");
   } else {
     modalReminderSection.classList.add("hidden");
@@ -386,16 +398,44 @@ function formatEventDateRange(ev) {
   return `${startDateStr} ${startTimeStr} - ${endDateStr} ${endTimeStr}`;
 }
 
+// Ano fora da tabela usa o preco do ano cadastrado mais proximo
+function getPricesForYear(year) {
+  const years = Object.keys(PRICES_BY_START_YEAR).map(Number);
+  const known = Math.min(Math.max(year, Math.min(...years)), Math.max(...years));
+  return PRICES_BY_START_YEAR[known];
+}
+
+// Tipo, ano de inicio e preco do encontro; null se nao for um encontro valido (ex.: cancelado).
+// Sem o ano no titulo, o preco e estimado pelo ano do proprio evento.
+function getSessionInfo(ev) {
+  const match = (ev.summary || "").match(SESSION_TITLE_PATTERN);
+  if (!match) return null;
+  const key = match[1].toUpperCase() === "EI" ? "ei" : "ss";
+  const hasYear = Boolean(match[2]);
+  const startYear = hasYear ? 2000 + Number(match[2]) : ev.start.getFullYear();
+  return { key, startYear, hasYear, price: getPricesForYear(startYear)[key] };
+}
+
+function buildPriceHint(ev) {
+  const info = getSessionInfo(ev);
+  if (!info) return "Encontro cancelado ou título fora do padrão: sem cobrança.";
+  const price = `Valor: R$ ${info.price},00`;
+  return info.hasYear
+    ? `${price} (cliente iniciada em ${info.startYear})`
+    : `⚠️ ${price}, estimado pela data do evento. Coloque no título o ano de início, ex.: (SS1-26).`;
+}
+
 function buildWelcomeWhatsappText() {
+  const prices = getPricesForYear(Infinity); // clientes novas: tabela mais recente
   return (
     "Olá! Agradeço pelo seu contato e pelo interesse em conhecer o *Creighton Model System (CrMS)*.\n\n" +
     "A seguir, envio as informações sobre como iniciar o aprendizado do método:\n\n" +
     "O *Creighton Model System (CrMS)* é um método de planejamento familiar natural baseado no autoconhecimento do corpo feminino, por meio da observação das secreções vaginais. Com ele, o casal pode identificar os dias férteis e inférteis, permitindo tanto o planejamento para alcançar quanto para adiar uma gravidez. Além disso, o método possibilita o acompanhamento da saúde procriativa da mulher e auxilia o médico especializado em *Naprotechnology* a indicar tratamentos adequados para a fertilidade.\n\n" +
-    "O primeiro passo para aprender o CrMS é participar de um *Encontro Introdutório*, cujo valor é de *R$ 340,00*, em que explico detalhadamente o funcionamento do método e ensino as instruções básicas para começar. Após esse encontro, você poderá decidir se deseja seguir com o acompanhamento.\n\n" +
+    "O primeiro passo para aprender o CrMS é participar de um *Encontro Introdutório*, cujo valor é de *R$ " + prices.ei + ",00*, em que explico detalhadamente o funcionamento do método e ensino as instruções básicas para começar. Após esse encontro, você poderá decidir se deseja seguir com o acompanhamento.\n\n" +
     "O material do CrMS *não é autoinstrucional* e não deve ser utilizado sem o acompanhamento de um instrutor credenciado. Por isso, o material somente é recebido após o *Encontro Introdutório* quando houver a decisão firme de realizar, no mínimo, os *5 primeiros Encontros de Acompanhamento*.\n\n" +
     "Caso ainda não esteja plenamente decidida, poderá aguardar até *3 meses* para iniciar os acompanhamentos. Se eles não forem iniciados dentro desse prazo e você desejar começar posteriormente, será necessário participar novamente do *Encontro Introdutório*.\n\n" +
     "Também é importante saber que a participante só é reconhecida formalmente como usuária do método quando inicia os *Encontros de Acompanhamento*. Se o material for recebido e houver desistência antes da realização dos 5 primeiros encontros, ele deverá ser devolvido integralmente.\n\n" +
-    "O processo de aprendizado completo é individualizado e inclui pelo menos *8 Encontros de Acompanhamento ao longo de 12 meses*, com o valor de *R$ 230,00* por sessão.\n\n" +
+    "O processo de aprendizado completo é individualizado e inclui pelo menos *8 Encontros de Acompanhamento ao longo de 12 meses*, com o valor de *R$ " + prices.ss + ",00* por sessão.\n\n" +
     "A duração do *Encontro Introdutório* é de aproximadamente 1h40, e os *Encontros de Acompanhamento* duram, no mínimo, 1h. A participação do marido ou do noivo é altamente recomendada, especialmente no primeiro encontro.\n\n" +
     "Os pagamentos podem ser feitos por *PIX ou em dinheiro*, antes de cada encontro, para garantir a inscrição.\n\n" +
     "Os atendimentos são *virtuais (pelo Google Meet)*.\n\n" +
@@ -457,10 +497,10 @@ function getSessionInstructionText(session) {
   return "";
 }
 
-function buildReminderWhatsappText(ev, isNewClient) {
+function buildReminderWhatsappText(ev) {
   const session = extractSessionCode(ev.summary);
   const { formattedDate, finalFormattedTime } = formatDateTimePtBR(ev.start);
-  const price = session === "EI" ? "340,00" : isNewClient ? "230,00" : "220,00";
+  const info = getSessionInfo(ev);
   const instructionText = getSessionInstructionText(session);
   let text = `Olá *${extractRecipientName(ev)}*, tudo bem?\n\n`;
   text += "Gostaria de lembrar que o seu próximo encontro de acompanhamento do Método Creighton será:\n\n";
@@ -469,10 +509,12 @@ function buildReminderWhatsappText(ev, isNewClient) {
   text += "📍 Local: Google Meet\n\n";
   text += "Para que o nosso encontro seja ainda mais proveitoso, peço a sua colaboração no(s) ponto(s) a seguir:\n\n";
   if (instructionText) text += instructionText + "\n";
-  text += `- *Realizar o pagamento de R$ ${price} antes do encontro via PIX*\n`;
-  text += " 🔑 Chave PIX: *crmsraul@gmail.com*\n\n";
-  // Eventos iniciados com "(EI)" (Encontro Introdutorio) ainda nao tem planilha para enviar
-  if (getEventRule(ev.summary)?.key !== "ei") {
+  if (info) {
+    text += `- *Realizar o pagamento de R$ ${info.price},00 antes do encontro via PIX*\n`;
+    text += " 🔑 Chave PIX: *crmsraul@gmail.com*\n\n";
+  }
+  // Eventos iniciados com "(EI" (Encontro Introdutorio) ainda nao tem planilha para enviar
+  if (info?.key !== "ei") {
     text += "- No dia do encontro de acompanhamento, envie-me, assim que possível, fotos nítidas da frente e do verso da planilha, de modo que eu possa ler as anotações sobre o muco e as instruções circuladas no verso. Assim, consigo revisar o material com antecedência e preparar nosso encontro para começarmos no horário.\n\n";
   }
   text += "Agradeço desde já a sua atenção e empenho no acompanhamento.\nSerá um prazer encontrá-la em breve!\n\n";
@@ -483,7 +525,7 @@ function buildReminderWhatsappText(ev, isNewClient) {
 function extractRecipientName(ev) {
   const sessionRegexGlobal = new RegExp(SESSION_PATTERN.source, "giu");
   const withoutSession = (ev.summary || "")
-    .replace(/[\(\[\{]\s*(?:SS[1-9]|EI)\s*[\)\]\}]/giu, " ")
+    .replace(/[\(\[\{]\s*(?:SS[1-9]|EI)(?![\p{L}\p{N}])[^)\]}]*[\)\]\}]/giu, " ")
     .replace(sessionRegexGlobal, " ")
     .replace(/[-–—:()\[\]{}]/g, " ")
     .replace(/\s+/g, " ")
@@ -495,8 +537,7 @@ function extractRecipientName(ev) {
 
 async function handleCopyReminderText() {
   if (!currentModalEvent) return;
-  const isNewClient = modalIsNewClientCheckbox.checked;
-  const text = buildReminderWhatsappText(currentModalEvent, isNewClient);
+  const text = buildReminderWhatsappText(currentModalEvent);
   await copyTextToClipboard(text);
   flashButtonFeedback(modalCopyReminderBtn, "✅ Copiado!");
   showCopyFeedback();
@@ -601,10 +642,6 @@ async function handleCopySuggestedSlotsText() {
 // ==========================================================
 // FUNCIONALIDADE 4: FATURAMENTO BRUTO MENSAL / ANUAL
 // ==========================================================
-const REVENUE_RULES = [
-  { key: "ei", pattern: /^\s*\(\s*EI\s*\)/i, value: 340 },
-  { key: "ss", pattern: /^\s*\(\s*SS[1-8]\s*\)/i, value: 230 }
-];
 const IMPORTANT_LINKS = [
   {
     label: "Gerador de DAS",
@@ -613,10 +650,6 @@ const IMPORTANT_LINKS = [
   }
 ];
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-
-function getEventRule(summary) {
-  return REVENUE_RULES.find((r) => r.pattern.test(summary || "")) || null;
-}
 
 // Parse dedicado ao faturamento: ano anterior + ano atual, com expansao de RRULE
 function parseEventsForRevenue(icsText, rangeStart, rangeEnd) {
@@ -668,7 +701,7 @@ function parseEventsForRevenue(icsText, rangeStart, rangeEnd) {
   return out;
 }
 
-// Calcula faturamento por mes, separando eventos EI (R$ 340) e SS (R$ 230)
+// Calcula faturamento por mes, com o preco do ano de inicio de cada cliente
 function computeRevenue(icsText, now) {
   const year = now.getFullYear();
   const events = parseEventsForRevenue(
@@ -684,15 +717,15 @@ function computeRevenue(icsText, now) {
   });
 
   events.forEach((ev) => {
-    const rule = getEventRule(ev.summary);
-    if (!rule) return;
+    const info = getSessionInfo(ev);
+    if (!info) return;
     const yearData = data[ev.start.getFullYear()];
     if (!yearData) return;
     const cell = yearData[ev.start.getMonth()];
-    if (rule.key === "ei") cell.countEI++;
+    if (info.key === "ei") cell.countEI++;
     else cell.countSS++;
-    if (ev.start <= now) cell.received += rule.value;
-    else cell.upcoming += rule.value;
+    if (ev.start <= now) cell.received += info.price;
+    else cell.upcoming += info.price;
   });
   return data;
 }
@@ -772,7 +805,7 @@ function renderRevenueSection(icsText) {
   table.className = "revenue-table";
   table.innerHTML =
     "<thead><tr>" +
-    "<th>Mês</th><th title=\"EI = R$ 340 · SS = R$ 230\">Eventos (EI · SS)</th><th>Recebido até hoje</th>" +
+    "<th>Mês</th><th>Eventos (EI · SS)</th><th>Recebido até hoje</th>" +
     "<th>A receber</th><th>Previsão fim do mês</th>" +
     "</tr></thead>";
   const tbody = document.createElement("tbody");
@@ -811,7 +844,10 @@ function renderRevenueSection(icsText) {
   const note = document.createElement("p");
   note.className = "revenue-note";
   note.textContent =
-    "EI = (EI), R$ 340,00 · SS = (SS1) a (SS8), R$ 230,00. " +
+    "Preços pelo ano de início da cliente, indicado no título, ex.: (SS1-26). " +
+    Object.entries(PRICES_BY_START_YEAR)
+      .map(([year, p]) => `${year}: EI R$ ${p.ei},00, SS R$ ${p.ss},00`).join(" · ") + ". " +
+    "Cancelados não entram. " +
     "\"Recebido\" = eventos até agora; \"A receber\" = eventos futuros ainda na agenda; " +
     "\"Previsão\" = soma dos dois.";
   wrapper.appendChild(note);

@@ -229,18 +229,7 @@
   border-top: 1px solid var(--tinta-3);
 }
 
-.modal-checkbox-label {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-bottom: 16px;
-  cursor: pointer;
-}
-
-.modal-checkbox-label input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
-
-.price-hint { flex-basis: 100%; padding-left: 30px; color: var(--papel-2); font-size: .88rem; }
+.price-hint { margin: 0 0 12px; color: var(--papel-2); font-size: .88rem; }
 
 .modal-reminder-section .copy-btn { width: 100%; }
 

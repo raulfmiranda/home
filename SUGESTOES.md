@@ -15,6 +15,7 @@ Restrição atual: manter o projeto **estritamente frontend** (site estático no
 - README atualizado com todas as páginas e o funcionamento do proxy.
 - **Página de Pedido de Material** (`pedido.html`): pacotes → adesivos individuais e total (padrão 10 pacotes, − e + de 5 em 5), números de "Pedir" copiáveis com um toque, dados fixos e endereço de entrega salvos no `localStorage`, link do formulário numa barra no topo (nova aba); atalho na Home e no menu Início. _Ideia futura:_ gerar um link pré-preenchido do Google Forms (parâmetros `entry.*`) com os dados e as quantidades.
 - **Página de Orçamento** (`orcamento.html`): quantidades, total, envio pelo WhatsApp com chave Pix e pedido do comprovante; preços alteráveis e chave Pix salvos só no `localStorage`; atalho na Home e no menu Início.
+- **Agenda: preços por ano de início** da cliente, lidos do título do evento (`(EI-26)`, `(SS1-26)`) e definidos só em `PRICES_BY_START_YEAR` (`cal/agenda.js`).
 - **Calculadora MCS:** o **Resetar** agora limpa os códigos também no celular; os códigos continuam na tela ao girar o aparelho; soma 34 (média 5,7) é classificada como "Médio Limitado" na tela, igual ao relatório (antes aparecia "Indeterminado").
 
 ## 🔜 Próximos passos
@@ -33,7 +34,7 @@ Restrição atual: manter o projeto **estritamente frontend** (site estático no
 - [ ] Usar ES Modules (`<script type="module">`), sem build.
 - [ ] Separar a lógica pura da interface: `getCreightonMidpoint`, `computeETA`, `scoreMucus`, `classifyMCS`, `findAvailableSlots`, `computeRevenue`.
 - [ ] Criar testes para as regras clínicas (ETC: intervalo par/ímpar e escolha do dia par; MCS). Pode ser `tests.html` ou `node --test` rodando só localmente.
-- [ ] Tirar a configuração do código: preços (R$ 220/230), horários permitidos e links num `config.js`/`config.json`.
+- [ ] Tirar a configuração do código: horários permitidos e links num `config.js`/`config.json`.
 
 ### 3. Experiência de uso
 
