@@ -488,11 +488,10 @@ function formatDateTimePtBR(dateObj) {
 
 function getSessionInstructionText(session) {
   if (session === "SS1") {
-    return "- *Preencher o formulário antes do encontro*:\n " + SUBSCRIBE_FORM_LINK + "\n" +
-      "- Preencher o *FORMULÁRIO DE INSCRIÇÃO* entregue no encontro anterior e levá-lo junto com o Gráfico e Adesivos.\n";
+    return "- Preencher o *FORMULÁRIO DE INSCRIÇÃO*, entregue após o Encontro Introdutório, e enviar a foto (frente e verso) dele o quanto antes.\n";
   }
   if (session === "SS2") {
-    return "- Preencher o *formulário SPICE INDEX* que foi entregue junto com o restante do material no Encontro Introdutório e levar esse formulário preenchido no próximo encontro.\n";
+    return "- Preencher o *formulário SPICE INDEX* que foi entregue junto com o restante do material no Encontro Introdutório e enviar a foto dele o quanto antes.\n";
   }
   return "";
 }
