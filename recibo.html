@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Gerador de recibos em A4, com valor por extenso, para salvar em PDF.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0f0b24">
+  <title>Recibo — Creighton Tools</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="shared/theme.css">
+  <style>
+    .card { display: flex; flex-direction: column; gap: 14px; }
+    .card-title { margin-bottom: 0; }
+    .card-desc { color: var(--papel-2); font-size: .92rem; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .field { display: grid; gap: 4px; }
+    .field label { color: var(--papel-2); font-weight: 500; }
+    .field input { width: 100%; }
+    input[aria-invalid="true"] { border-color: var(--erro); }
+
+    .msg { color: var(--erro); font-weight: 600; }
+    .msg:empty { display: none; }
+
+    .colunas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; }
+    @media (min-width: 960px) {
+      .colunas { grid-template-columns: 360px minmax(0, 1fr); }
+    }
+
+    /* ── FOLHA A4 ── (cores próprias: é o papel impresso, não segue o tema escuro) */
+    .previa { margin-top: 16px; overflow: hidden; }
+    .folha {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 20mm;
+      background: #fff;
+      color: #212529;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .recibo-box {
+      overflow: hidden;
+      border: 2px solid #5a8bc5;
+      border-radius: 8px;
+      background: #fcfcfc;
+      color: #0d2e53;
+    }
+    .recibo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 20px;
+      border-bottom: 2px solid #5a8bc5;
+      background: #dbe9f7;
+    }
+    .recibo-titulo { color: #2c6eb5; font-size: 2.5rem; font-weight: 800; line-height: 1.2; }
+    .recibo-numero { min-width: 0; color: #555; font-size: 1.2rem; overflow-wrap: anywhere; }
+    .recibo-valor {
+      min-width: 150px;
+      padding: 5px 15px;
+      border: 2px solid #2c6eb5;
+      border-radius: 5px;
+      background: #fff;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .recibo-valor span { display: block; color: #777; font-size: .8rem; }
+    .recibo-valor strong { display: block; color: #000; font-size: 1.6rem; font-weight: 500; line-height: 1.2; }
+
+    .recibo-corpo { padding: 20px 30px; font-size: 1.1rem; line-height: 2; }
+    .linha { margin-bottom: 10px; }
+    .linha + .linha { margin-top: 8px; }
+    .rotulo { margin-right: 10px; color: #2c6eb5; font-weight: bold; }
+    .conteudo {
+      display: inline-block;
+      min-width: 50px;
+      max-width: 100%;
+      padding: 0 10px;
+      border-bottom: 1px dashed #999;
+      color: #000;
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .conteudo.destaque { padding: 2px 10px; border-radius: 4px; background: #f0f6fc; }
+
+    .recibo-rodape { margin-top: 24px; padding: 0 30px 30px; }
+    .recibo-data { text-align: right; }
+    .assinatura { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; margin-top: 48px; }
+    .emitente { min-width: 0; color: #555; font-size: .9rem; overflow-wrap: anywhere; }
+    .assinatura-linha { margin-top: 30px; padding-top: 5px; border-top: 1px solid #000; text-align: center; }
+
+    .corte { margin: 40px 0; overflow: hidden; color: #ccc; font-family: monospace; text-align: center; white-space: nowrap; }
+    .via { margin-top: 48px; color: #6c757d; font-size: .875rem; text-align: center; }
+
+    /* ── IMPRESSÃO / PDF: só a folha ── */
+    @page { size: A4; margin: 0; }   /* margem 0 também remove o cabeçalho e o rodapé do navegador */
+    @media print {
+      :root { color-scheme: light; }
+      html, body { min-height: 0; background: #fff; }
+      .no-print { display: none !important; }
+      .pagina, .colunas, .previa { display: block; max-width: none; margin: 0; padding: 0; overflow: visible; }
+      .folha { width: 100%; min-height: 0; zoom: 1 !important; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- TOPO -->
+<header class="topo no-print">
+  <a class="marca" href="index.html">Creighton <span>Tools</span></a>
+  <div class="topo-acoes">
+    <a class="btn-back" href="index.html" title="Voltar ao início">◀ Início</a>
+  </div>
+</header>
+
+<main class="pagina">
+  <div class="no-print">
+    <h1 class="titulo-pagina">Gerador de <em>Recibos</em></h1>
+    <p class="lead">Preencha os dados, confira a prévia e salve o recibo em PDF.</p>
+  </div>
+
+  <div class="colunas">
+    <form class="no-print" id="form" novalidate autocomplete="off">
+      <!-- 1. RECIBO -->
+      <section class="card" aria-labelledby="receipt-title">
+        <h2 class="card-title" id="receipt-title"><span aria-hidden="true">🧾</span> Dados do recibo</h2>
+        <div class="field">
+          <label for="number">Número do recibo</label>
+          <input type="text" id="number" placeholder="Ex.: 0007">
+        </div>
+        <div class="field">
+          <label for="payer">Nome do pagador (recebemos de)</label>
+          <input type="text" id="payer">
+        </div>
+        <div class="field">
+          <label for="amount">Valor (R$)</label>
+          <input type="text" id="amount" inputmode="decimal" placeholder="0,00" aria-describedby="msg">
+        </div>
+        <div class="field">
+          <label for="service">Referente a (serviço)</label>
+          <input type="text" id="service">
+        </div>
+        <div class="field">
+          <label for="date">Data</label>
+          <input type="date" id="date" aria-describedby="date-hint">
+          <span class="card-desc" id="date-hint">Deixe em branco para a data de hoje.</span>
+        </div>
+      </section>
+
+      <!-- 2. EMITENTE -->
+      <section class="card" aria-labelledby="issuer-title">
+        <h2 class="card-title" id="issuer-title"><span aria-hidden="true">✍️</span> Emitente</h2>
+        <p class="card-desc" id="issuer-hint">Preencha uma vez: estes dados ficam salvos só neste navegador.</p>
+        <div class="field">
+          <label for="issuer-name">Nome</label>
+          <input type="text" id="issuer-name">
+        </div>
+        <div class="field">
+          <label for="issuer-doc">CPF/CNPJ</label>
+          <input type="text" id="issuer-doc" placeholder="000.000.000-00">
+        </div>
+        <div class="field">
+          <label for="issuer-address">Endereço</label>
+          <input type="text" id="issuer-address" placeholder="Rua, número - Bairro">
+        </div>
+      </section>
+
+      <!-- 3. AÇÕES -->
+      <section class="card" aria-label="Salvar">
+        <div class="row">
+          <button class="btn primario" type="submit">💾 Salvar PDF</button>
+          <button class="btn" type="button" id="clear">🧹 Novo recibo</button>
+        </div>
+        <span class="msg" id="msg" role="status"></span>
+        <p class="card-desc">Na janela de impressão, escolha <strong>Salvar como PDF</strong> como destino.</p>
+      </section>
+    </form>
+
+    <!-- PRÉVIA -->
+    <div class="previa" id="preview">
+      <article class="folha" id="sheet" aria-label="Prévia do recibo">
+        <div class="recibo-box">
+          <div class="recibo-header">
+            <div class="recibo-titulo">RECIBO</div>
+            <div class="recibo-numero">Nº <strong id="out-number"></strong></div>
+            <div class="recibo-valor"><span>Valor</span><strong id="out-amount"></strong></div>
+          </div>
+
+          <div class="recibo-corpo">
+            <div class="linha"><span class="rotulo">Recebi(emos) de:</span><span class="conteudo" id="out-payer"></span></div>
+            <div class="linha"><span class="rotulo">A quantia de:</span><span class="conteudo destaque" id="out-words"></span></div>
+            <div class="linha"><span class="rotulo">Correspondente a:</span><span class="conteudo" id="out-service"></span></div>
+            <div class="linha"><span class="rotulo">Para clareza firmo(amos) o presente.</span></div>
+          </div>
+
+          <div class="recibo-rodape">
+            <div class="recibo-data" id="out-date"></div>
+            <div class="assinatura">
+              <div class="emitente">
+                <p><strong>Emitente:</strong> <span id="out-issuer-name"></span></p>
+                <p><strong>CPF/CNPJ:</strong> <span id="out-issuer-doc"></span></p>
+                <p><strong>Endereço:</strong> <span id="out-issuer-address"></span></p>
+              </div>
+              <div><div class="assinatura-linha">Assinatura</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="corte" aria-hidden="true">- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>
+        <div class="via">Via do Emitente (Cópia Arquivo)</div>
+      </article>
+    </div>
+  </div>
+</main>
+
+<!-- BARRA DE STATUS -->
+<div class="status-bar no-print">
+  <div class="status-cell">Sistema Creighton Tools v1.0</div>
+  <div class="status-cell">Recibo</div>
+  <div class="status-cell status-clock" id="status-clock"></div>
+</div>
+
+<script>
+/* ------------------ CONFIGURAÇÃO ------------------ */
+const DEFAULT_SERVICE = 'Aula de Acompanhamento CrMS';   // usado quando "Referente a" fica em branco
+const CITY = 'Fortaleza';
+
+// Nome, CPF/CNPJ e endereço do emitente: ficam só no aparelho, nunca no código (site público)
+const STORAGE_ISSUER = 'recibo.emitente';
+const ISSUER_FIELDS = ['issuer-name', 'issuer-doc', 'issuer-address'];
+const RECEIPT_FIELDS = ['number', 'payer', 'amount', 'service', 'date'];
+
+/* ------------------ UTILIDADES ------------------ */
+const $ = (id) => document.getElementById(id);
+const valueOf = (id) => $(id).value.trim();
+
+const moneyFormat = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+// Aceita "20", "20,5", "20.50", "1.234,56" e "R$ 20,00". Devolve centavos, ou null se for inválido.
+function parseMoney(text) {
+  let s = text.replace(/R\$|\s/gi, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, '');
+  s = s.replace(',', '.');
+  return /^\d{1,9}(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null;
+}
+
+/* ------------------ VALOR POR EXTENSO ------------------ */
+const UNITS = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze',
+  'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+const TENS = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+const HUNDREDS = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos',
+  'oitocentos', 'novecentos'];
+
+// 1 a 999
+function groupInWords(n) {
+  if (n === 100) return 'cem';
+  const rest = n % 100;
+  return [
+    HUNDREDS[Math.floor(n / 100)],
+    rest < 20 ? UNITS[rest] : TENS[Math.floor(rest / 10)],
+    rest < 20 ? '' : UNITS[rest % 10]
+  ].filter(Boolean).join(' e ');
+}
+
+// 1 a 999.999.999
+function integerInWords(n) {
+  const millions = Math.floor(n / 1e6);
+  const thousands = Math.floor(n / 1000) % 1000;
+  const units = n % 1000;
+  // "mil e cem", "mil e vinte", mas "mil cento e vinte"
+  const needsAnd = (group) => group <= 100 || group % 100 === 0;
+
+  let text = '';
+  if (millions) text = `${groupInWords(millions)} ${millions === 1 ? 'milhão' : 'milhões'}`;
+  if (thousands) {
+    if (text) text += !units && needsAnd(thousands) ? ' e ' : ', ';
+    text += thousands === 1 ? 'mil' : `${groupInWords(thousands)} mil`;
+  }
+  if (units) {
+    if (text) text += needsAnd(units) ? ' e ' : thousands ? ' ' : ', ';
+    text += groupInWords(units);
+  }
+  return text;
+}
+
+function moneyInWords(cents) {
+  const reais = Math.floor(cents / 100);
+  const rest = cents % 100;
+  const parts = [];
+  if (reais) {
+    const unit = reais === 1 ? 'real' : reais % 1e6 === 0 ? 'de reais' : 'reais';
+    parts.push(`${integerInWords(reais)} ${unit}`);
+  }
+  if (rest) parts.push(`${integerInWords(rest)} ${rest === 1 ? 'centavo' : 'centavos'}`);
+  return parts.join(' e ') || 'zero reais';
+}
+
+/* ------------------ RECIBO ------------------ */
+function receiptDate() {
+  const value = $('date').value;
+  if (!value) return new Date();
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);   // evita o fuso horário de new Date('AAAA-MM-DD')
+}
+
+function render() {
+  const cents = parseMoney(valueOf('amount'));
+  const date = receiptDate();
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = date.toLocaleDateString('pt-BR', { month: 'long' });
+  const blank = '_'.repeat(25);
+
+  $('out-number').textContent = valueOf('number') || '____';
+  $('out-payer').textContent = valueOf('payer') || blank;
+  $('out-amount').textContent = moneyFormat.format((cents ?? 0) / 100);
+  $('out-words').textContent = cents === null ? blank : `(${moneyInWords(cents)})`;
+  $('out-service').textContent = valueOf('service') || DEFAULT_SERVICE;
+  $('out-date').textContent = `${CITY}, ${day} de ${month} de ${date.getFullYear()}.`;
+  ISSUER_FIELDS.forEach((id) => { $(`out-${id}`).textContent = valueOf(id) || '_'.repeat(16); });
+}
+
+function setAmountError(message) {
+  $('msg').textContent = message;
+  if (message) $('amount').setAttribute('aria-invalid', 'true');
+  else $('amount').removeAttribute('aria-invalid');
+}
+
+/* ------------------ EMITENTE ------------------ */
+function loadIssuer() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_ISSUER)) || {};
+    ISSUER_FIELDS.forEach((id) => { $(id).value = saved[id] || ''; });
+  } catch {}
+}
+
+function saveIssuer() {
+  const data = Object.fromEntries(ISSUER_FIELDS.map((id) => [id, valueOf(id)]));
+  try {
+    localStorage.setItem(STORAGE_ISSUER, JSON.stringify(data));
+  } catch {
+    $('issuer-hint').textContent = 'Não foi possível salvar neste navegador: os dados valem só até fechar a página.';
+  }
+}
+
+/* ------------------ EVENTOS ------------------ */
+$('form').addEventListener('input', (event) => {
+  if (event.target.id === 'amount') setAmountError('');
+  if (ISSUER_FIELDS.includes(event.target.id)) saveIssuer();
+  render();
+});
+
+$('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (valueOf('amount') && parseMoney(valueOf('amount')) === null) {
+    setAmountError('✗ Valor inválido. Use o formato 150,00');
+    $('amount').focus();
+    return;
+  }
+  window.print();
+});
+
+$('clear').addEventListener('click', () => {
+  if (!confirm('Limpar os dados do recibo? Os dados do emitente são mantidos.')) return;
+  RECEIPT_FIELDS.forEach((id) => { $(id).value = ''; });
+  setAmountError('');
+  render();
+});
+
+// O navegador sugere o título da página como nome do arquivo PDF.
+const pageTitle = document.title;
+window.addEventListener('beforeprint', () => {
+  render();   // atualiza a data se a página ficou aberta de um dia para o outro
+  const name = ['Recibo', valueOf('number'), valueOf('payer')].filter(Boolean).join(' ');
+  document.title = name.replace(/[\\/:*?"<>|]/g, '-');
+});
+window.addEventListener('afterprint', () => { document.title = pageTitle; });
+
+// Reduz a folha A4 para caber na largura disponível.
+const A4_WIDTH = 210 / 25.4 * 96;
+new ResizeObserver(([entry]) => {
+  $('sheet').style.zoom = Math.min(1, entry.contentRect.width / A4_WIDTH);
+}).observe($('preview'));
+
+/* ------------------ RELÓGIO ------------------ */
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  $('status-clock').textContent = `${hh}:${mm}`;
+}
+
+/* ------------------ INÍCIO ------------------ */
+$('service').placeholder = `Padrão: ${DEFAULT_SERVICE}`;
+loadIssuer();
+render();
+updateClock();
+setInterval(updateClock, 10000);
+</script>
+
+</body>
+</html>

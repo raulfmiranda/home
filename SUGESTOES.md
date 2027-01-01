@@ -1,7 +1,7 @@
 # Status e próximos passos
 
 Restrição atual: manter o projeto **estritamente frontend** (site estático no GitHub Pages).
-Última atualização: 22/12/2026.
+Última atualização: 01/01/2027.
 
 ## ✅ Concluído
 
@@ -15,6 +15,7 @@ Restrição atual: manter o projeto **estritamente frontend** (site estático no
 - README atualizado com todas as páginas e o funcionamento do proxy.
 - **Página de Pedido de Material** (`pedido.html`): pacotes → adesivos individuais e total (padrão 10 pacotes, − e + de 5 em 5), números de "Pedir" copiáveis com um toque, dados fixos e endereço de entrega salvos no `localStorage`, link do formulário numa barra no topo (nova aba); atalho na Home e no menu Início. _Ideia futura:_ gerar um link pré-preenchido do Google Forms (parâmetros `entry.*`) com os dados e as quantidades.
 - **Página de Orçamento** (`orcamento.html`): quantidades, total, envio pelo WhatsApp com chave Pix e pedido do comprovante; preços alteráveis e chave Pix salvos só no `localStorage`; atalho na Home e no menu Início.
+- **Página de Recibo** (`recibo.html`): versão web do Gerador de Recibos (Electron), com prévia em A4, valor por extenso e PDF pela impressão do navegador; dados do emitente salvos só no `localStorage`; atalho na Home e no menu Início.
 - **Agenda: preços por ano de início** da cliente, lidos do título do evento (`(EI-26)`, `(SS1-26)`) e definidos só em `PRICES_BY_START_YEAR` (`cal/agenda.js`).
 - **Calculadora MCS:** o **Resetar** agora limpa os códigos também no celular; os códigos continuam na tela ao girar o aparelho; soma 34 (média 5,7) é classificada como "Médio Limitado" na tela, igual ao relatório (antes aparecia "Indeterminado").
 

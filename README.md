@@ -84,6 +84,13 @@ Gera o orçamento de materiais (planilha e adesivos) para a cliente.
 - A mensagem inclui a **chave Pix** e o pedido do comprovante. A chave é digitada uma vez e fica **só no `localStorage`** do aparelho (chave `orcamento.pix`), nunca no repositório; sem ela, essa parte não é incluída
 - **Alterar preços** salva os novos valores **só no `localStorage`** do aparelho (chave `orcamento.precos`), com botão para restaurar o padrão. Para mudar o preço padrão em todos os aparelhos, editar a constante `PRODUCTS` (valores em centavos); um preço já alterado no aparelho continua valendo até ser restaurado
 
+### 🧾 Recibo (`recibo.html`)
+Gera um recibo em A4, com prévia na hora e valor por extenso. É a versão web do antigo aplicativo desktop "Gerador de Recibos" (Electron).
+- **Salvar PDF** abre a impressão do navegador (escolher **Salvar como PDF**); só a folha é impressa, e o nome sugerido do arquivo é `Recibo <número> <pagador>`
+- Em branco, "Referente a" usa `DEFAULT_SERVICE` e a data é a de hoje; a cidade fica em `CITY`
+- O valor por extenso (`moneyInWords`) é calculado na própria página, sem biblioteca, até R$ 999.999.999,99
+- Nome, CPF/CNPJ e endereço do emitente ficam **só no `localStorage`** do aparelho (chave `recibo.emitente`), nunca no repositório. Os dados do pagador **não ficam salvos**
+
 ---
 
 ## ☁️ Proxy do iCal (Google Apps Script)
@@ -122,6 +129,7 @@ track.html                  Acompanhamento do ciclo
 forms.html                  Formulários do Google Forms
 pedido.html                 Pedido de material (cálculo de adesivos por pacote)
 orcamento.html              Orçamento de materiais para enviar pelo WhatsApp
+recibo.html                 Recibo em A4 com valor por extenso (PDF)
 shared/theme.css            Tema único de todas as páginas (cores, fontes, botões, cartões, tabelas)
 cal/                        Agenda CrMS (agenda.html, agenda.js, agenda.css, auth.js)
 exams/                      Exames OR/CR (exams.html, exams.js, exams.css, imagens)
